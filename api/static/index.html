@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nimbus RAG — Google Drive Knowledge Assistant</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header .sub { color: var(--muted); font-size: 0.85rem; }
+    main { max-width: 1080px; margin: 1.5rem auto; padding: 0 1.25rem; display: grid; gap: 1.25rem; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+    input[type="text"], select {
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.9rem;
+      font-size: 0.95rem;
+    }
+    #query { flex: 1; min-width: 260px; }
+    button {
+      background: var(--accent);
+      color: #0b1220;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #334155; color: var(--text); }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
+    .chip {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 0.25rem 0.7rem;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      margin-right: 0.35rem;
+    }
+    .badge.ok { color: var(--ok); border-color: #065f46; }
+    .badge.warn { color: var(--warn); border-color: #78350f; }
+    pre {
+      background: #0b1220;
+      padding: 0.9rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      font-size: 0.88rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Nimbus RAG — Google Drive Assistant</h1>
+      <div class="sub">Hybrid Dense + BM25 Search · Incremental Sync · OCR · RBAC · Prompt-Injection Defense</div>
+    </div>
+    <div class="row">
+      <button class="secondary" onclick="syncDrive('incremental')">Sync Incremental</button>
+      <button class="secondary" onclick="syncDrive('full')">Full Re-sync</button>
+      <a href="/docs" style="color:var(--accent);font-size:0.9rem;text-decoration:none;">Swagger Docs →</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="card" id="statusBar">Loading system status...</div>
+
+    <div class="card">
+      <div class="row">
+        <input id="query" type="text" placeholder="Ask a question about your synced Google Drive documents..." onkeydown="if(event.key==='Enter')ask()" />
+        <select id="role">
+          <option value="employee">Role: employee</option>
+          <option value="hr_leadership">Role: hr_leadership</option>
+        </select>
+        <select id="folder">
+          <option value="">All folders</option>
+          <option value="Policies">Policies/</option>
+          <option value="HR">HR/</option>
+          <option value="SOPs">SOPs/</option>
+          <option value="Edge_Cases">Edge_Cases/</option>
+          <option value="Archive">Archive/</option>
+          <option value="Restricted">Restricted/</option>
+        </select>
+        <button id="askBtn" onclick="ask()">Ask</button>
+      </div>
+      <div class="chips">
+        <span class="chip" onclick="q('What is our refund policy?')">Refund policy</span>
+        <span class="chip" onclick="q('What are our company policies on compliance?')">Compliance policy</span>
+        <span class="chip" onclick="q('How many earned leaves does an intern get?')">Intern leaves</span>
+        <span class="chip" onclick="q('What is the hotel limit for grade G7 in a Tier 2 city?')">G7 Tier 2 hotel</span>
+        <span class="chip" onclick="q('What does SOP-SEC-014 cover?')">SOP-SEC-014</span>
+        <span class="chip" onclick="q('What is the annual learning budget?')">Learning budget</span>
+        <span class="chip" onclick="q('What are the payment terms with Kaveri Logistics?')">Kaveri Logistics (OCR)</span>
+        <span class="chip" onclick="q('When are supplier deliveries?')">Supplier deliveries</span>
+        <span class="chip" onclick="q('What is the CEO\'s salary?')">CEO salary (RBAC)</span>
+        <span class="chip" onclick="q('What is our stock option policy?')">Stock options (unanswerable)</span>
+      </div>
+    </div>
+
+    <div class="card" id="answerCard" style="display:none;">
+      <div id="answerMeta" style="margin-bottom:0.6rem;"></div>
+      <pre id="answerText"></pre>
+      <div id="sourcesLine" class="muted" style="margin-top:0.5rem;"></div>
+      <div id="citationsList" style="margin-top:0.75rem;"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:0.6rem;">
+        <strong>Synced Documents</strong>
+        <button class="secondary" onclick="loadDocs()">Refresh</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>File</th><th>Folder</th><th>Status</th><th>Chunks</th><th>Flags / Notes</th></tr></thead>
+          <tbody id="docsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function q(text) { document.getElementById('query').value = text; ask(); }
+
+    async function loadStatus() {
+      const r = await fetch('/health');
+      const d = await r.json();
+      document.getElementById('statusBar').innerHTML =
+        `<span class="badge ok">status: ${d.status}</span>` +
+        `<span class="badge">connector: ${d.connector_type}</span>` +
+        `<span class="badge">backend: ${d.search_backend}</span>` +
+        `<span class="badge">embedder: ${d.embedding_model}</span>` +
+        `<span class="badge">llm: ${d.llm_provider}</span>` +
+        `<span class="badge">docs: ${d.documents_indexed}/${d.documents_total}</span>` +
+        `<span class="badge">chunks: ${d.chunks_indexed}</span>` +
+        `<span class="badge">index v${d.index_version}</span>`;
+    }
+
+    async function loadDocs() {
+      const r = await fetch('/documents');
+      const d = await r.json();
+      const tb = document.getElementById('docsBody');
+      tb.innerHTML = d.documents.map(doc => {
+        const flags = [];
+        if (doc.ocr_used) flags.push('OCR');
+        if (doc.encoding_used && doc.encoding_used !== 'utf-8') flags.push(doc.encoding_used);
+        if (doc.is_archived) flags.push('archived');
+        if (doc.is_restricted) flags.push('restricted');
+        if (doc.reason) flags.push(doc.reason);
+        const cls = doc.status === 'indexed' ? 'ok' : 'warn';
+        return `<tr>
+          <td>${doc.file_name}</td>
+          <td>${doc.folder_path || '/'}</td>
+          <td><span class="badge ${cls}">${doc.status}</span></td>
+          <td>${doc.chunk_count}</td>
+          <td class="muted">${flags.join(' · ')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function syncDrive(mode) {
+      const res = await fetch(`/sync-drive?mode=${mode}`, { method: 'POST' });
+      const data = await res.json();
+      alert(`Sync (${mode}) complete: ` + JSON.stringify(data.summary || data, null, 2));
+      loadStatus(); loadDocs();
+    }
+
+    async function ask() {
+      const query = document.getElementById('query').value.trim();
+      if (!query) return;
+      const role = document.getElementById('role').value;
+      const folder = document.getElementById('folder').value;
+      const btn = document.getElementById('askBtn');
+      btn.disabled = true;
+      try {
+        const body = { query, role };
+        if (folder) body.filters = { folder };
+        const res = await fetch('/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        document.getElementById('answerCard').style.display = 'block';
+        let badges = `<span class="badge">${data.provider}</span>` +
+          `<span class="badge">${data.latency_ms} ms</span>` +
+          `<span class="badge ${data.cache_hit ? 'ok' : ''}">cache: ${data.cache_hit ? 'HIT' : 'MISS'}</span>`;
+        if (data.abstained) badges += `<span class="badge warn">abstained</span>`;
+        (data.warnings || []).forEach(w => { badges += `<span class="badge warn">⚠ ${w}</span>`; });
+        document.getElementById('answerMeta').innerHTML = badges;
+        document.getElementById('answerText').textContent = data.answer;
+        document.getElementById('sourcesLine').textContent =
+          'Sources: ' + (data.sources.length ? data.sources.join(', ') : '(none)');
+        document.getElementById('citationsList').innerHTML = (data.citations || []).slice(0, 3).map(c =>
+          `<div style="border-top:1px solid var(--border);padding-top:0.5rem;margin-top:0.5rem;font-size:0.82rem;">
+            <strong>${c.file_name}</strong> (${c.folder_path || '/'}, p.${c.page_number ?? '-'}, score ${c.score})
+            <div class="muted">${c.snippet.replace(/</g,'&lt;')}</div>
+          </div>`
+        ).join('');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    loadStatus(); loadDocs();
+  </script>
+</body>
+</html>

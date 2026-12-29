@@ -1,0 +1,47 @@
+services:
+  api:
+    build: .
+    container_name: nimbus-rag-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - DATA_DIR=/app/data
+      - CONNECTOR_TYPE=${CONNECTOR_TYPE:-local}
+      - LOCAL_DRIVE_DIR=/app/nimbus_sample_data/drive_upload
+      - SEARCH_BACKEND=${SEARCH_BACKEND:-faiss}
+      - EMBEDDING_PROVIDER=${EMBEDDING_PROVIDER:-hash}
+      - LLM_PROVIDER=${LLM_PROVIDER:-auto}
+      - OPENSEARCH_URL=http://opensearch:9200
+    volumes:
+      - ./data:/app/data
+      - ./credentials:/app/credentials:ro
+      - ./nimbus_sample_data:/app/nimbus_sample_data:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  opensearch:
+    image: opensearchproject/opensearch:2.17.1
+    container_name: nimbus-opensearch
+    profiles: ["opensearch"]
+    environment:
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=true
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9200/_cluster/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  opensearch-data:

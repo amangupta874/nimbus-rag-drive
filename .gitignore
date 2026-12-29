@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets & Credentials
+.env
+credentials/
+*.pem
+service_account*.json
+client_secret*.json
+token.json
+
+# Runtime Data & Indexes
+data/
+*.db
+*.db-wal
+*.db-shm
+*.faiss
+*.pkl
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

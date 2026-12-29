@@ -1,0 +1,9 @@
+# Dense local embeddings (recommended for production)
+sentence-transformers>=3.0.0
+
+# OpenSearch backend (used when SEARCH_BACKEND=opensearch)
+opensearch-py>=2.7.0
+
+# Cloud LLM / Embedding providers (optional)
+openai>=1.40.0
+google-genai>=1.0.0
