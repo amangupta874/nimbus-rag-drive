@@ -3,31 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nimbus RAG</title>
+  <title>nimbus — Google Drive Intelligence</title>
   <style>
     :root {
-      color-scheme: dark;
-      --canvas: #0b0c0f;
-      --glass: rgba(20, 22, 28, 0.78);
-      --glass-strong: rgba(24, 26, 33, 0.92);
-      --surface-soft: rgba(255, 255, 255, 0.035);
-      --surface-hover: rgba(255, 255, 255, 0.065);
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.15);
-      --text: #eceef2;
-      --text-dim: #b4bac6;
-      --muted: #7c8496;
-      --accent: #f4f5f7;
-      --accent-ink: #0d0e12;
-      --ok: #5ec28d;
-      --warn: #e0ad58;
-      --err: #e06c75;
-      --radius: 16px;
-      --radius-sm: 10px;
-      --gap: 10px;
-      --shadow: 0 12px 36px -18px rgba(0, 0, 0, 0.75);
-      --sidebar-w: 256px;
-      --viewer-w: 440px;
+      color-scheme: light;
+      --ink: #0f1722;
+      --ink-soft: #2e3b4a;
+      --muted: #5b6b7d;
+      --white: #ffffff;
+      --mist-bg: #6f849a;
+      --glass-light: rgba(244, 247, 251, 0.80);
+      --glass-light-strong: rgba(248, 250, 253, 0.94);
+      --glass-dark: rgba(16, 24, 34, 0.42);
+      --hairline: rgba(15, 23, 34, 0.10);
+      --hairline-light: rgba(255, 255, 255, 0.28);
+      --ok: #0d7a53;
+      --warn: #a0640b;
+      --err: #b8323e;
+      --shadow-soft: 0 24px 60px -24px rgba(15, 23, 34, 0.34);
+      --shadow-pill: 0 18px 44px -18px rgba(15, 23, 34, 0.38);
+      --radius-lg: 18px;
+      --radius-md: 12px;
     }
 
     * { box-sizing: border-box; }
@@ -35,107 +31,201 @@
       margin: 0;
       padding: 0;
       height: 100%;
-      background:
-        radial-gradient(60% 45% at 15% 0%, rgba(255, 255, 255, 0.045), transparent 70%),
-        radial-gradient(50% 40% at 90% 100%, rgba(160, 175, 205, 0.035), transparent 70%),
-        var(--canvas);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      font-family: "Helvetica Neue", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
       -webkit-font-smoothing: antialiased;
-      overflow: hidden;
+      color: var(--ink);
+      /* Fallback architectural gradient if WebGL is unavailable */
+      background:
+        radial-gradient(ellipse 68% 68% at 50% 48%, rgba(226, 236, 245, 0.65) 0%, rgba(121, 143, 165, 0.72) 55%, rgba(61, 78, 96, 0.95) 100%),
+        var(--mist-bg);
     }
 
-    /* --- Bento 3-Pane Shell --- */
-    .workspace {
-      display: grid;
-      grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--viewer-w);
-      gap: var(--gap);
-      padding: var(--gap);
-      height: 100vh;
-      height: 100dvh;
+    /* --- Full-bleed WebGL 3D Architectural Tunnel + Chrome Ring --- */
+    #scene3d {
+      position: fixed;
+      inset: 0;
       width: 100%;
-      transition: grid-template-columns 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      height: 100%;
+      z-index: 0;
+      display: block;
     }
-    .workspace.no-sidebar {
-      grid-template-columns: 0px minmax(0, 1fr) var(--viewer-w);
-    }
-    .workspace.no-viewer {
-      grid-template-columns: var(--sidebar-w) minmax(0, 1fr) 0px;
-    }
-    .workspace.no-sidebar.no-viewer {
-      grid-template-columns: 0px minmax(0, 1fr) 0px;
-    }
-    .workspace.no-sidebar .pane-sidebar,
-    .workspace.no-viewer .pane-viewer {
-      opacity: 0;
+
+    /* Subtle readability veil when chat workspace is open */
+    .stage-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
       pointer-events: none;
-      border-width: 0;
-      padding: 0;
-      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, rgba(14, 22, 32, 0.08), rgba(14, 22, 32, 0.36));
+      transition: backdrop-filter 0.45s ease, background 0.45s ease;
+    }
+    body.in-chat .stage-veil {
+      background: rgba(24, 34, 46, 0.28);
+      backdrop-filter: blur(10px) saturate(110%);
+      -webkit-backdrop-filter: blur(10px) saturate(110%);
     }
 
-    .pane {
-      min-width: 0;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      background: var(--glass);
-      backdrop-filter: blur(24px) saturate(135%);
-      -webkit-backdrop-filter: blur(24px) saturate(135%);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-      transition: opacity 0.18s ease;
-    }
-
-    /* --- Shared Controls --- */
-    button, select, input, textarea { font-family: inherit; }
-    .icon-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-dim);
-      display: inline-grid;
-      place-items: center;
-      cursor: pointer;
-      font-size: 14px;
-      flex-shrink: 0;
-      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-    }
-    .icon-btn:hover {
-      background: var(--surface-hover);
-      color: var(--text);
-      border-color: var(--border);
-    }
-    .btn {
-      display: inline-flex;
+    /* --- Minimal Editorial Top Navigation (oui will inspired) --- */
+    .topnav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 7px 11px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--text);
-      font-size: 12.5px;
+      z-index: 20;
+      color: #ffffff;
+      text-shadow: 0 1px 12px rgba(15, 23, 34, 0.28);
+    }
+    .wordmark {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      color: #fff;
+      text-decoration: none;
+      justify-self: start;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+    }
+    .nav-center {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .nav-link {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 13.5px;
+      font-weight: 450;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      padding: 6px 2px;
+      font-family: inherit;
+      position: relative;
+      transition: color 0.18s ease, opacity 0.18s ease;
+    }
+    .nav-link:hover, .nav-link.active { color: #ffffff; }
+    .nav-link.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 1px;
+      height: 1.5px;
+      background: rgba(255, 255, 255, 0.88);
+    }
+    .nav-right {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .nav-cta {
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-size: 13.5px;
       font-weight: 500;
       cursor: pointer;
-      text-decoration: none;
-      transition: background 0.14s ease, border-color 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 2px;
+      font-family: inherit;
+      transition: opacity 0.18s ease, transform 0.18s ease;
     }
-    .btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border-strong); }
-    .btn:disabled { opacity: 0.48; cursor: wait; }
-    .btn.primary {
-      background: var(--accent);
-      color: var(--accent-ink);
-      border-color: transparent;
-      font-weight: 600;
+    .nav-cta:hover { opacity: 0.82; transform: translate(1px, -1px); }
+    .motion-btn {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.16s ease;
     }
-    .btn.primary:hover:not(:disabled) { background: #ffffff; }
+    .motion-btn:hover { background: rgba(255, 255, 255, 0.24); }
 
+    /* --- Landing Hero Layer (centered over the 3D Chrome Ring) --- */
+    .hero-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 68px 24px 108px;
+      pointer-events: none;
+      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.in-chat .hero-layer {
+      opacity: 0;
+      transform: translateY(-20px) scale(0.985);
+      pointer-events: none;
+    }
+    .hero-title {
+      margin: 0;
+      text-align: center;
+      color: #ffffff;
+      font-size: clamp(2.3rem, 5.1vw, 4.1rem);
+      font-weight: 400;
+      line-height: 1.04;
+      letter-spacing: -0.036em;
+      max-width: 780px;
+      text-shadow: 0 6px 34px rgba(15, 23, 34, 0.32);
+    }
+
+    /* Corner Editorial Status Card (bottom-left like reference) */
+    .status-card {
+      position: fixed;
+      left: 24px;
+      bottom: 24px;
+      z-index: 15;
+      width: 280px;
+      padding: 16px 18px;
+      background: rgba(248, 250, 252, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: var(--shadow-soft);
+      color: var(--ink);
+      display: grid;
+      gap: 11px;
+      transition: opacity 0.3s ease, transform 0.35s ease;
+    }
+    body.in-chat .status-card {
+      opacity: 0;
+      transform: translateY(18px);
+      pointer-events: none;
+    }
+    .status-card p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.48;
+      color: var(--ink-soft);
+    }
+    .status-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
     .dot {
       width: 7px;
       height: 7px;
@@ -145,280 +235,244 @@
     }
     .dot.busy { background: var(--warn); }
     .dot.err { background: var(--err); }
+    .status-card-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sq-btn {
+      padding: 7px 12px;
+      border: 1px solid transparent;
+      font-size: 11.5px;
+      font-weight: 550;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .sq-btn.dark { background: #0c0e11; color: #ffffff; }
+    .sq-btn.dark:hover:not(:disabled) { background: #222831; }
+    .sq-btn.soft { background: #e1e6ec; color: #1d2630; }
+    .sq-btn.soft:hover:not(:disabled) { background: #d4dbe4; }
+    .sq-btn:disabled { opacity: 0.55; cursor: wait; }
 
-    .tag {
-      display: inline-flex;
-      align-items: center;
+    /* Corner Preview Card (bottom-right on landing) */
+    .corner-preview {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 15;
+      width: 240px;
+      padding: 13px 15px;
+      background: rgba(16, 24, 34, 0.56);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      display: grid;
       gap: 4px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      font-weight: 500;
-      color: var(--text-dim);
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      white-space: nowrap;
+      transition: transform 0.2s ease, background 0.2s ease, opacity 0.3s ease;
     }
-    .tag.ok { color: var(--ok); border-color: rgba(94, 194, 141, 0.28); }
-    .tag.warn { color: var(--warn); border-color: rgba(224, 173, 88, 0.3); }
-    .tag.err { color: var(--err); border-color: rgba(224, 108, 117, 0.3); }
+    .corner-preview:hover { background: rgba(16, 24, 34, 0.72); transform: translateY(-2px); }
+    body.in-chat .corner-preview { opacity: 0; pointer-events: none; transform: translateY(18px); }
+    .cp-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.68); }
+    .cp-title { font-size: 13px; font-weight: 500; }
+    .cp-sub { font-size: 11px; color: rgba(255, 255, 255, 0.72); }
 
-    /* --- Left Sidebar Pane --- */
-    .sidebar-head {
-      padding: 14px 12px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+    /* --- Floating Architectural Glass Composer (shared landing + chat!) --- */
+    .composer-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%);
+      width: min(640px, calc(100vw - 40px));
+      z-index: 25;
+      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1), width 0.35s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.35s ease;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
+    body.in-chat .composer-dock {
+      left: 24px;
+      transform: none;
+      width: calc(100vw - var(--viewer-offset, 464px) - 48px);
+      max-width: 780px;
+      bottom: 20px;
     }
-    .brand-mark {
-      width: 26px;
-      height: 26px;
-      border-radius: 8px;
-      background: var(--accent);
-      color: var(--accent-ink);
-      font-weight: 800;
-      font-size: 13px;
+    body.in-chat.no-viewer .composer-dock {
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(760px, calc(100vw - 48px));
+    }
+
+    .composer-form {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      padding: 10px 10px 10px 18px;
+      background: rgba(250, 252, 255, 0.86);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 999px;
+      box-shadow: var(--shadow-pill);
+      transition: border-color 0.18s ease, box-shadow 0.2s ease, background 0.18s ease;
+    }
+    .composer-form:focus-within {
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 22px 54px -18px rgba(15, 23, 34, 0.48), 0 0 0 3px rgba(255, 255, 255, 0.36);
+    }
+    #promptInput {
+      flex: 1;
+      resize: none;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14.5px;
+      line-height: 1.45;
+      min-height: 22px;
+      max-height: 140px;
+      padding: 6px 0;
+      outline: none;
+    }
+    #promptInput::placeholder { color: #5f7082; }
+    .send-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: #0d1117;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
       display: grid;
       place-items: center;
       flex-shrink: 0;
+      transition: transform 0.15s ease, background 0.15s ease, opacity 0.15s ease;
     }
-    .brand-name { font-size: 13.5px; font-weight: 650; letter-spacing: -0.01em; }
-    .sidebar-actions {
-      padding: 0 12px 10px;
+    .send-btn:hover:not(:disabled) { background: #232d3b; transform: scale(1.05); }
+    .send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* --- Active Chat + Live Document Preview Split --- */
+    .chat-workspace {
+      position: fixed;
+      inset: 76px 24px 20px 24px;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 440px;
+      gap: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px);
+      transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), grid-template-columns 0.28s ease;
     }
-    .new-chat {
-      width: 100%;
-      justify-content: flex-start;
-      padding: 8px 11px;
+    body.in-chat .chat-workspace {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
     }
-    .sec-label {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--muted);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 8px 14px 4px;
+    body.no-viewer .chat-workspace {
+      grid-template-columns: minmax(0, 1fr) 0px;
     }
-    .threads {
-      flex: 1;
-      overflow-y: auto;
-      padding: 2px 8px;
+    body.no-viewer .viewer-pane {
+      opacity: 0;
+      pointer-events: none;
+      border-width: 0;
+    }
+
+    .chat-pane {
+      min-width: 0;
+      min-height: 0;
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+      padding-bottom: 72px; /* room for floating composer */
     }
-    .thread {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 9px;
-      border-radius: 9px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-dim);
-      font-size: 12.5px;
-      cursor: pointer;
-      width: 100%;
-      text-align: left;
-    }
-    .thread:hover { background: var(--surface-soft); color: var(--text); }
-    .thread.active {
-      background: var(--surface-hover);
-      border-color: var(--border);
-      color: var(--text);
-    }
-    .thread-title {
-      flex: 1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .thread-x {
-      opacity: 0;
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 11px;
-      cursor: pointer;
-      padding: 2px 4px;
-      border-radius: 4px;
-    }
-    .thread:hover .thread-x, .thread-x:focus-visible { opacity: 1; }
-    .thread-x:hover { color: var(--err); }
-
-    .sidebar-foot {
-      border-top: 1px solid var(--border);
-      padding: 10px 12px;
-      display: grid;
-      gap: 8px;
-    }
-    .drive-strip {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 11.5px;
-      color: var(--text-dim);
-      min-width: 0;
-    }
-    .drive-strip span:last-child {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .foot-btns {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 6px;
-    }
-
-    /* --- Center Chat Pane --- */
-    .pane-head {
-      height: 52px;
-      flex-shrink: 0;
-      padding: 0 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      border-bottom: 1px solid var(--border);
-    }
-    .head-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-    }
-    .head-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .head-sub {
-      font-size: 11.5px;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-
     .chat-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 24px 20px 12px;
+      padding: 8px 6px 18px;
       scrollbar-width: thin;
-      scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+      scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
     }
-    .chat-inner {
-      max-width: 720px;
-      margin: 0 auto;
-      min-height: 100%;
+    .chat-column {
+      max-width: 780px;
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 16px;
+    }
+    body.no-viewer .chat-column {
+      margin: 0 auto;
     }
 
-    /* Calm Minimal Empty State */
-    .empty-state {
-      margin: auto 0;
-      text-align: center;
-      display: grid;
-      justify-items: center;
-      gap: 10px;
-      padding: 24px 12px;
+    .chat-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 0 4px;
     }
-    .empty-mark {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      border: 1px solid var(--border-strong);
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
-      display: grid;
-      place-items: center;
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: 4px;
+    .toolbar-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
-    .empty-state h1 {
-      margin: 0;
-      font-size: clamp(1.35rem, 2.2vw, 1.7rem);
-      font-weight: 600;
-      letter-spacing: -0.02em;
+    .glass-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(248, 250, 252, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
-    .empty-state p {
-      margin: 0;
-      font-size: 13.5px;
-      color: var(--muted);
-      max-width: 440px;
-      line-height: 1.5;
-    }
+    .glass-pill.btn-pill { cursor: pointer; font-family: inherit; }
+    .glass-pill.btn-pill:hover { background: rgba(255, 255, 255, 0.94); }
 
     /* Messages */
     .msg { display: flex; flex-direction: column; gap: 6px; }
     @media (prefers-reduced-motion: no-preference) {
-      .msg { animation: fadeRise 0.2s ease-out; }
+      .msg { animation: riseIn 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
     }
-    @keyframes fadeRise {
-      from { opacity: 0; transform: translateY(6px); }
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .msg.user { align-items: flex-end; }
-    .user-bubble {
-      max-width: min(80%, 540px);
-      padding: 10px 15px;
-      border-radius: 16px 16px 4px 16px;
-      background: rgba(255, 255, 255, 0.09);
-      border: 1px solid var(--border);
+    .bubble-user {
+      max-width: min(82%, 560px);
+      padding: 11px 17px;
+      border-radius: 20px 20px 6px 20px;
+      background: #0e141c;
+      color: #ffffff;
       font-size: 14.5px;
       line-height: 1.5;
+      box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.55);
       white-space: pre-wrap;
       word-break: break-word;
     }
 
-    .msg.assistant {
-      align-items: flex-start;
-      gap: 10px;
-    }
-    .assistant-row {
-      display: flex;
-      gap: 12px;
-      width: 100%;
-      align-items: flex-start;
-    }
-    .ai-badge {
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
-      border: 1px solid var(--border-strong);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text);
-      font-size: 11px;
-      font-weight: 700;
+    .card-assistant {
+      background: var(--glass-light);
+      backdrop-filter: blur(22px) saturate(135%);
+      -webkit-backdrop-filter: blur(22px) saturate(135%);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      border-radius: 6px 20px 20px 20px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-soft);
       display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-    .ai-content {
-      flex: 1;
-      min-width: 0;
-      display: grid;
-      gap: 10px;
+      gap: 11px;
     }
     .ai-text {
       font-size: 14.5px;
-      line-height: 1.65;
-      color: var(--text);
+      line-height: 1.62;
+      color: var(--ink);
       word-break: break-word;
     }
     .ai-text p { margin: 0 0 8px; }
@@ -426,273 +480,200 @@
     .ai-text ul { margin: 4px 0 8px 18px; padding: 0; }
     .ai-text li { margin-bottom: 4px; }
     .ai-heading {
-      font-weight: 600;
-      color: var(--text);
-      margin: 6px 0 2px;
-      font-size: 14px;
+      font-size: 13.5px;
+      font-weight: 650;
+      color: #0b121b;
+      margin: 6px 0 3px;
     }
-    .ai-text.muted-line { color: var(--text-dim); }
+    .ai-text.muted { color: var(--muted); }
 
-    .thinking {
+    .typing {
       display: inline-flex;
-      align-items: center;
       gap: 5px;
-      padding: 6px 0;
-      color: var(--muted);
-      font-size: 13px;
+      padding: 4px 0;
     }
-    .thinking-dot {
-      width: 5px;
-      height: 5px;
+    .typing span {
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
-      background: var(--text-dim);
-      opacity: 0.45;
+      background: #425466;
+      opacity: 0.35;
     }
     @media (prefers-reduced-motion: no-preference) {
-      .thinking-dot { animation: pulse 1.1s infinite ease-in-out; }
-      .thinking-dot:nth-child(2) { animation-delay: 0.15s; }
-      .thinking-dot:nth-child(3) { animation-delay: 0.3s; }
+      .typing span { animation: blink 1.1s infinite ease-in-out; }
+      .typing span:nth-child(2) { animation-delay: 0.16s; }
+      .typing span:nth-child(3) { animation-delay: 0.32s; }
     }
-    @keyframes pulse {
-      0%, 80%, 100% { opacity: 0.3; }
-      40% { opacity: 1; }
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.25; }
+      40% { opacity: 0.9; }
     }
 
-    .cite-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .cite-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .cite-chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 5px 10px;
       border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--text-dim);
+      border: 1px solid var(--hairline);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink-soft);
       font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
       cursor: pointer;
-      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
     }
     .cite-chip:hover, .cite-chip.active {
-      background: var(--surface-hover);
-      border-color: var(--border-strong);
-      color: var(--text);
+      background: #ffffff;
+      border-color: rgba(15, 23, 34, 0.28);
+      color: var(--ink);
+      transform: translateY(-1px);
     }
-    .cite-idx {
+    .cite-num {
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      background: #0e141c;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 650;
       display: inline-grid;
       place-items: center;
-      width: 16px;
-      height: 16px;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.1);
-      color: var(--text);
-      font-size: 10px;
-      font-weight: 600;
     }
 
-    .msg-actions {
+    .msg-foot {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
     }
     .mini-btn {
-      padding: 2px 8px;
-      border-radius: 6px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
-      font-size: 11.5px;
-      cursor: pointer;
-    }
-    .mini-btn:hover { background: var(--surface-soft); color: var(--text); border-color: var(--border); }
-
-    details.trace {
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-    details.trace summary {
-      cursor: pointer;
-      list-style: none;
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 6px;
-    }
-    details.trace summary:hover { background: var(--surface-soft); color: var(--text-dim); }
-    .trace-row {
-      margin-top: 6px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
-
-    /* Composer */
-    .composer-area {
-      flex-shrink: 0;
-      padding: 10px 20px 16px;
-    }
-    .composer {
-      max-width: 720px;
-      margin: 0 auto;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--border-strong);
-      border-radius: 16px;
-      padding: 10px 10px 10px 14px;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .composer:focus-within {
-      background: rgba(255, 255, 255, 0.055);
-      border-color: rgba(255, 255, 255, 0.28);
-    }
-    .composer-row {
-      display: flex;
-      align-items: flex-end;
-      gap: 10px;
-    }
-    #promptInput {
-      flex: 1;
-      resize: none;
-      min-height: 24px;
-      max-height: 180px;
-      background: transparent;
+      background: none;
       border: none;
-      color: var(--text);
-      font-size: 14.5px;
-      line-height: 1.5;
-      padding: 4px 0;
-      outline: none;
-    }
-    #promptInput::placeholder { color: var(--muted); }
-    .send-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      border: none;
-      background: var(--accent);
-      color: var(--accent-ink);
-      font-size: 16px;
-      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-family: inherit;
+      color: var(--muted);
       cursor: pointer;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      transition: opacity 0.15s ease, transform 0.14s ease;
     }
-    .send-btn:hover:not(:disabled) { transform: translateY(-1px); background: #fff; }
-    .send-btn:disabled { opacity: 0.32; cursor: not-allowed; }
-    .composer-foot {
-      max-width: 720px;
-      margin: 7px auto 0;
+    .mini-btn:hover { background: rgba(15, 23, 34, 0.07); color: var(--ink); }
+    details.trace summary { cursor: pointer; list-style: none; padding: 2px 6px; border-radius: 6px; }
+    details.trace summary:hover { background: rgba(15, 23, 34, 0.07); color: var(--ink); }
+    .trace-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 550;
+      background: rgba(15, 23, 34, 0.06);
+      color: var(--ink-soft);
+      border: 1px solid rgba(15, 23, 34, 0.09);
+      white-space: nowrap;
+    }
+    .badge.ok { color: var(--ok); background: rgba(13, 122, 83, 0.09); border-color: rgba(13, 122, 83, 0.2); }
+    .badge.warn { color: var(--warn); background: rgba(160, 100, 11, 0.09); border-color: rgba(160, 100, 11, 0.22); }
+    .badge.err { color: var(--err); background: rgba(184, 50, 62, 0.09); border-color: rgba(184, 50, 62, 0.22); }
+
+    /* --- Right Frosted Glass Live Document Preview Pane --- */
+    .viewer-pane {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--glass-light-strong);
+      backdrop-filter: blur(26px) saturate(140%);
+      -webkit-backdrop-filter: blur(26px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+      transition: opacity 0.2s ease;
+    }
+    .viewer-head {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--hairline);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 11px;
-      color: var(--muted);
-      padding: 0 4px;
+      flex-shrink: 0;
     }
-    .active-filters { display: flex; flex-wrap: wrap; gap: 5px; }
-
-    /* --- Right Bento Document Preview & Library Pane --- */
-    .viewer-tabs {
+    .vtabs {
       display: flex;
       gap: 2px;
       padding: 3px;
-      border-radius: 9px;
-      background: rgba(0, 0, 0, 0.28);
-      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(15, 23, 34, 0.06);
     }
     .vtab {
-      padding: 4px 10px;
-      border-radius: 6px;
+      padding: 5px 11px;
+      border-radius: 7px;
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 500;
+      font-size: 12px;
+      font-weight: 550;
+      font-family: inherit;
       cursor: pointer;
     }
     .vtab.active {
-      background: rgba(255, 255, 255, 0.11);
-      color: var(--text);
+      background: #ffffff;
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(15, 23, 34, 0.08);
     }
-    .viewer-body {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+    .icon-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
     }
-    .vpanel {
-      flex: 1;
-      min-height: 0;
-      display: none;
-      flex-direction: column;
-      overflow: hidden;
-    }
+    .icon-close:hover { background: rgba(15, 23, 34, 0.07); color: var(--ink); }
+
+    .vpanel { flex: 1; min-height: 0; display: none; flex-direction: column; overflow: hidden; }
     .vpanel.active { display: flex; }
 
     .doc-banner {
       padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--hairline);
       display: grid;
       gap: 6px;
       flex-shrink: 0;
     }
-    .doc-banner-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .doc-banner-name {
-      font-size: 13px;
-      font-weight: 600;
-      word-break: break-word;
-    }
-    .doc-banner-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
+    .doc-banner-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .doc-title { font-size: 13px; font-weight: 650; word-break: break-word; }
+    .doc-tags { display: flex; flex-wrap: wrap; gap: 5px; }
 
-    .pdf-frame {
-      flex: 1;
-      width: 100%;
-      border: none;
-      background: #14161b;
-    }
+    .pdf-frame { flex: 1; width: 100%; border: none; background: #eef2f6; }
     .text-preview {
       flex: 1;
       margin: 0;
-      padding: 14px;
+      padding: 14px 16px;
       overflow-y: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
-      line-height: 1.62;
+      line-height: 1.6;
       white-space: pre-wrap;
       word-break: break-word;
-      color: var(--text-dim);
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+      color: var(--ink-soft);
     }
-    .img-preview-wrap {
-      flex: 1;
-      display: grid;
-      place-items: center;
-      padding: 16px;
-      overflow: auto;
-    }
-    .img-preview-wrap img {
-      max-width: 100%;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-
-    .viewer-placeholder {
+    .img-wrap { flex: 1; display: grid; place-items: center; padding: 16px; overflow: auto; }
+    .img-wrap img { max-width: 100%; border-radius: 10px; border: 1px solid var(--hairline); }
+    .empty-pane {
       flex: 1;
       display: grid;
       place-items: center;
@@ -703,361 +684,271 @@
       line-height: 1.55;
     }
 
-    /* Evidence panel */
-    .evidence-scroll {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px;
-      display: grid;
-      align-content: start;
-      gap: 12px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
-    }
-    .meter-card {
+    /* Evidence Tab */
+    .ev-scroll { flex: 1; overflow-y: auto; padding: 14px; display: grid; align-content: start; gap: 12px; }
+    .meter-box {
       padding: 12px;
       border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
+      background: rgba(15, 23, 34, 0.04);
+      border: 1px solid var(--hairline);
       display: grid;
-      gap: 10px;
+      gap: 9px;
     }
     .meter { display: grid; gap: 4px; }
-    .meter-head {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11.5px;
-      color: var(--text-dim);
-      font-variant-numeric: tabular-nums;
-    }
-    .meter-track {
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      overflow: hidden;
-    }
-    .meter-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: var(--accent);
-      transition: width 0.25s ease;
-    }
-    .snippet-card {
+    .meter-top { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+    .meter-track { height: 5px; border-radius: 999px; background: rgba(15, 23, 34, 0.09); overflow: hidden; }
+    .meter-fill { height: 100%; background: #0e141c; border-radius: 999px; }
+    .snippet-box {
       margin: 0;
       padding: 12px;
       border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid var(--hairline);
+      background: #ffffff;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
-      line-height: 1.6;
+      line-height: 1.55;
       white-space: pre-wrap;
       word-break: break-word;
-      color: var(--text);
     }
 
-    /* Library panel */
-    .lib-top {
-      padding: 12px 14px 8px;
-      display: grid;
-      gap: 8px;
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-    .input {
+    /* Library Tab */
+    .lib-top { padding: 12px 14px 8px; border-bottom: 1px solid var(--hairline); display: grid; gap: 8px; flex-shrink: 0; }
+    .field-input {
       width: 100%;
-      background: rgba(0, 0, 0, 0.3);
-      border: 1px solid var(--border);
+      padding: 8px 11px;
       border-radius: 9px;
-      padding: 7px 10px;
-      color: var(--text);
+      border: 1px solid var(--hairline);
+      background: #ffffff;
+      color: var(--ink);
       font-size: 12.5px;
+      font-family: inherit;
       outline: none;
     }
-    .input:focus { border-color: var(--border-strong); }
-    .filter-pills { display: flex; gap: 5px; }
+    .field-input:focus { border-color: rgba(15, 23, 34, 0.35); }
+    .fpills { display: flex; gap: 5px; }
     .fpill {
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--hairline);
       background: transparent;
       color: var(--muted);
       font-size: 11px;
+      font-weight: 500;
+      font-family: inherit;
       cursor: pointer;
     }
-    .fpill.active { background: var(--surface-hover); color: var(--text); border-color: var(--border-strong); }
-    .lib-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
-    }
+    .fpill.active { background: #0e141c; color: #fff; border-color: #0e141c; }
+    .lib-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 3px; }
     .lib-item {
       width: 100%;
       text-align: left;
       background: transparent;
       border: 1px solid transparent;
       border-radius: 10px;
-      padding: 8px 10px;
+      padding: 9px 10px;
       cursor: pointer;
-      color: var(--text);
+      color: var(--ink);
+      font-family: inherit;
       display: grid;
       gap: 3px;
-      transition: background 0.12s ease, border-color 0.12s ease;
     }
-    .lib-item:hover { background: var(--surface-soft); border-color: var(--border); }
-    .lib-item.active { background: var(--surface-hover); border-color: var(--border-strong); }
-    .lib-item-name {
-      font-size: 12.5px;
-      font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .lib-item-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      color: var(--muted);
-    }
+    .lib-item:hover { background: rgba(15, 23, 34, 0.045); }
+    .lib-item.active { background: #ffffff; border-color: var(--hairline); box-shadow: 0 2px 8px rgba(15, 23, 34, 0.06); }
+    .lib-name { font-size: 12.5px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lib-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
 
     /* Native <dialog> Modals */
     dialog {
-      width: min(560px, 92vw);
+      width: min(520px, 92vw);
       max-height: 82vh;
       padding: 0;
-      border-radius: var(--radius);
-      border: 1px solid var(--border-strong);
-      background: var(--glass-strong);
-      color: var(--text);
-      backdrop-filter: blur(28px);
-      -webkit-backdrop-filter: blur(28px);
-      box-shadow: 0 28px 80px -20px rgba(0, 0, 0, 0.9);
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: var(--glass-light-strong);
+      color: var(--ink);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      box-shadow: 0 32px 80px -20px rgba(15, 23, 34, 0.45);
     }
     dialog.wide { width: min(760px, 94vw); }
     dialog:modal { overscroll-behavior: contain; }
     dialog::backdrop {
-      background: rgba(5, 6, 9, 0.72);
-      backdrop-filter: blur(5px);
+      background: rgba(15, 23, 34, 0.48);
+      backdrop-filter: blur(6px);
       overflow: hidden;
       overscroll-behavior: contain;
     }
     dialog[open] { display: flex; flex-direction: column; }
     .dlg-head {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--hairline);
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
     }
-    .dlg-head h1 { margin: 0; font-size: 15px; font-weight: 600; }
-    .dlg-body {
-      padding: 16px 18px;
-      overflow-y: auto;
-      display: grid;
-      gap: 14px;
-    }
+    .dlg-head h1 { margin: 0; font-size: 15.5px; font-weight: 650; letter-spacing: -0.015em; }
+    .dlg-body { padding: 16px 18px; overflow-y: auto; display: grid; gap: 14px; }
     .field { display: grid; gap: 5px; }
-    .field label { font-size: 12px; color: var(--text-dim); font-weight: 500; }
-    select.input { cursor: pointer; }
-    .switch-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-      color: var(--text);
-      padding: 4px 0;
-    }
-    .switch-row input { accent-color: var(--ok); cursor: pointer; width: 16px; height: 16px; }
+    .field label { font-size: 12px; color: var(--ink-soft); font-weight: 550; }
+    .switch-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--ink); }
+    .switch-row input { accent-color: #0e141c; width: 16px; height: 16px; cursor: pointer; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    th { color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+    th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
 
-    @media (max-width: 1080px) {
-      :root { --viewer-w: 360px; --sidebar-w: 228px; }
-    }
-    @media (max-width: 820px) {
-      .workspace,
-      .workspace.no-sidebar,
-      .workspace.no-viewer {
-        grid-template-columns: minmax(0, 1fr);
-      }
-      .pane-sidebar {
-        position: fixed;
-        top: 10px;
-        bottom: 10px;
-        left: 10px;
-        width: 268px;
-        z-index: 30;
-      }
-      .workspace.no-sidebar .pane-sidebar { display: none; }
-      .pane-viewer {
-        position: fixed;
-        top: 10px;
-        bottom: 10px;
-        right: 10px;
-        left: 10px;
-        z-index: 30;
-      }
-      .workspace.no-viewer .pane-viewer { display: none; }
+    @media (max-width: 900px) {
+      .topnav { padding: 0 16px; }
+      .nav-center { gap: 14px; }
+      .chat-workspace { grid-template-columns: minmax(0, 1fr); }
+      .viewer-pane { position: fixed; inset: 74px 12px 14px 12px; z-index: 30; }
+      body.no-viewer .viewer-pane { display: none; }
+      body.in-chat .composer-dock { left: 16px; width: calc(100vw - 32px); transform: none; }
+      .corner-preview { display: none; }
+      .status-card { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="workspace" id="workspace">
-    <!-- LEFT BENTO: Sidebar -->
-    <aside class="pane pane-sidebar" aria-label="Workspace navigation">
-      <div class="sidebar-head">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">N</div>
-          <div class="brand-name">Nimbus RAG</div>
+  <canvas id="scene3d" aria-hidden="true"></canvas>
+  <div class="stage-veil" aria-hidden="true"></div>
+
+  <!-- Minimal Floating Navigation -->
+  <header class="topnav">
+    <button type="button" class="wordmark" id="brandHomeBtn">nimbus</button>
+    <nav class="nav-center" aria-label="Primary">
+      <button type="button" class="nav-link active" id="navHome">Home</button>
+      <button type="button" class="nav-link" id="navLibrary">Library</button>
+      <button type="button" class="nav-link" id="navSync">Sync</button>
+      <button type="button" class="nav-link" id="navSettings">Settings</button>
+    </nav>
+    <div class="nav-right">
+      <button type="button" class="motion-btn" id="motionToggleBtn">Pause 3D</button>
+      <button type="button" class="nav-cta" id="startChatBtn">Ask Drive ↗</button>
+    </div>
+  </header>
+
+  <!-- Hero Landing Headline (floats directly over 3D Chrome Ring!) -->
+  <section class="hero-layer" aria-label="Welcome">
+    <h1 class="hero-title">Shaping answers from<br />the Drive that matters.</h1>
+  </section>
+
+  <!-- Bottom-left Architectural Status Card -->
+  <aside class="status-card" aria-label="Google Drive sync status">
+    <div class="status-card-meta">
+      <span class="dot" id="statusDot" aria-hidden="true"></span>
+      <span id="statusLabel">Connecting to Drive…</span>
+    </div>
+    <p id="statusDesc">Synced PDFs, native Google Docs, tables, and OCR scans — indexed with hybrid dense + BM25 search.</p>
+    <div class="status-card-btns">
+      <button type="button" class="sq-btn dark" id="cardSyncBtn">Sync now</button>
+      <button type="button" class="sq-btn soft" id="cardLibBtn">Browse files</button>
+      <button type="button" class="sq-btn soft" id="cardSettingsBtn">Role</button>
+    </div>
+  </aside>
+
+  <!-- Bottom-right Corner Card -->
+  <button type="button" class="corner-preview" id="cornerPreviewBtn">
+    <span class="cp-label">Live Workspace</span>
+    <span class="cp-title">Inline PDF &amp; Doc Viewer</span>
+    <span class="cp-sub">Open Library &amp; Citations →</span>
+  </button>
+
+  <!-- Active Chat + Inline Document Preview Split -->
+  <main class="chat-workspace" id="chatWorkspace">
+    <section class="chat-pane" aria-label="Conversation">
+      <div class="chat-toolbar">
+        <div class="toolbar-pills" id="toolbarPills"></div>
+        <div class="toolbar-pills">
+          <button type="button" class="glass-pill btn-pill" id="newChatBtn">New chat</button>
+          <button type="button" class="glass-pill btn-pill" id="toggleViewerBtn">Hide viewer</button>
         </div>
-        <button type="button" class="icon-btn" id="closeSidebarBtn" aria-label="Hide sidebar" title="Hide sidebar">◧</button>
       </div>
-
-      <div class="sidebar-actions">
-        <button type="button" class="btn new-chat" id="newChatBtn">＋ New chat</button>
-      </div>
-
-      <div class="sec-label">Chats</div>
-      <div class="threads" id="threadsList"></div>
-
-      <div class="sidebar-foot">
-        <div class="drive-strip">
-          <span class="dot" id="statusDot" aria-hidden="true"></span>
-          <span id="driveLabel">Connecting…</span>
-        </div>
-        <div class="foot-btns">
-          <button type="button" class="btn" id="syncBtn">↻ Sync Drive</button>
-          <button type="button" class="icon-btn" id="openSettingsBtn" aria-label="Settings" title="Settings &amp; RBAC" style="border-color:var(--border);">⚙</button>
-        </div>
-      </div>
-    </aside>
-
-    <!-- CENTER BENTO: Chat -->
-    <section class="pane pane-chat" aria-label="Chat">
-      <header class="pane-head">
-        <div class="head-group">
-          <button type="button" class="icon-btn" id="toggleSidebarBtn" aria-label="Toggle sidebar" title="Toggle sidebar">☰</button>
-          <span class="head-title" id="chatTitle">New chat</span>
-          <span class="head-sub" id="chatSub"></span>
-        </div>
-        <div class="head-group">
-          <button type="button" class="icon-btn" id="clearChatBtn" aria-label="Clear chat" title="Clear chat">⌫</button>
-          <button type="button" class="btn" id="toggleViewerBtn">Documents</button>
-        </div>
-      </header>
-
       <div class="chat-scroll" id="chatScroll">
-        <div class="chat-inner">
-          <div class="empty-state" id="emptyState">
-            <div class="empty-mark" aria-hidden="true">N</div>
-            <h1>Ask your Google Drive</h1>
-            <p id="emptySub">Grounded answers with live inline document previews and exact citations.</p>
-          </div>
-          <div id="messagesList" style="display:flex;flex-direction:column;gap:22px;"></div>
-        </div>
-      </div>
-
-      <div class="composer-area">
-        <form class="composer" id="composerForm">
-          <div class="composer-row">
-            <textarea
-              id="promptInput"
-              rows="1"
-              placeholder="Ask anything about your synced documents…"
-              aria-label="Message Nimbus RAG"
-            ></textarea>
-            <button type="submit" class="send-btn" id="sendBtn" aria-label="Send message">↑</button>
-          </div>
-        </form>
-        <div class="composer-foot">
-          <div class="active-filters" id="activeFilters"></div>
-          <span>Grounded in synced Drive docs</span>
-        </div>
+        <div class="chat-column" id="messagesList"></div>
       </div>
     </section>
 
-    <!-- RIGHT BENTO: Live Document Preview & Library -->
-    <aside class="pane pane-viewer" aria-label="Document preview">
-      <header class="pane-head">
-        <div class="viewer-tabs" role="tablist" aria-label="Viewer tabs">
+    <aside class="viewer-pane" aria-label="Document preview and library">
+      <div class="viewer-head">
+        <div class="vtabs" role="tablist">
           <button type="button" class="vtab active" data-vtab="preview" role="tab">Preview</button>
           <button type="button" class="vtab" data-vtab="evidence" role="tab">Evidence</button>
           <button type="button" class="vtab" data-vtab="library" role="tab">Library</button>
         </div>
-        <button type="button" class="icon-btn" id="closeViewerBtn" aria-label="Close document pane" title="Close">✕</button>
-      </header>
+        <button type="button" class="icon-close" id="closeViewerBtn" aria-label="Close document panel">✕</button>
+      </div>
 
-      <div class="viewer-body">
-        <!-- Tab 1: Live PDF / Doc / Text Preview -->
-        <div class="vpanel active" id="vpanel-preview">
-          <div class="viewer-placeholder" id="previewEmpty">
-            Select any citation in a reply or choose a file from <strong>Library</strong> to preview it inline.
-          </div>
-          <div id="previewActive" style="display:none;flex:1;min-height:0;flex-direction:column;">
-            <div class="doc-banner">
-              <div class="doc-banner-top">
-                <div class="doc-banner-name" id="previewName"></div>
-                <a id="previewOpenLink" class="btn" style="padding:4px 8px;font-size:11px;display:none;" target="_blank" rel="noopener">Open ↗</a>
-              </div>
-              <div class="doc-banner-tags" id="previewTags"></div>
-            </div>
-            <iframe class="pdf-frame" id="previewFrame" title="Inline PDF preview" style="display:none;"></iframe>
-            <div class="img-preview-wrap" id="previewImgWrap" style="display:none;">
-              <img id="previewImg" alt="Document image preview" />
-            </div>
-            <pre class="text-preview" id="previewText" style="display:none;"></pre>
-          </div>
+      <div class="vpanel active" id="vpanel-preview">
+        <div class="empty-pane" id="previewEmpty">
+          Click any citation beneath an answer or pick a file in <strong>Library</strong> to preview it inline.
         </div>
-
-        <!-- Tab 2: Citation Evidence & Score Breakdown -->
-        <div class="vpanel" id="vpanel-evidence">
-          <div class="viewer-placeholder" id="evidenceEmpty">
-            Click a citation chip beneath any assistant answer to inspect the retrieved passage and hybrid scores.
-          </div>
-          <div class="evidence-scroll" id="evidenceActive" style="display:none;"></div>
-        </div>
-
-        <!-- Tab 3: Drive Library -->
-        <div class="vpanel" id="vpanel-library">
-          <div class="lib-top">
-            <input type="search" id="libSearch" class="input" placeholder="Search synced files…" aria-label="Search synced files" />
-            <div class="filter-pills">
-              <button type="button" class="fpill active" data-lib-filter="all">All</button>
-              <button type="button" class="fpill" data-lib-filter="indexed">Indexed</button>
-              <button type="button" class="fpill" data-lib-filter="other">Skipped / Failed</button>
+        <div id="previewActive" style="display:none;flex:1;min-height:0;flex-direction:column;">
+          <div class="doc-banner">
+            <div class="doc-banner-row">
+              <div class="doc-title" id="previewName"></div>
+              <a id="previewDriveLink" class="sq-btn soft" style="padding:4px 8px;font-size:11px;display:none;text-decoration:none;" target="_blank" rel="noopener">Drive ↗</a>
             </div>
+            <div class="doc-tags" id="previewTags"></div>
           </div>
-          <div class="lib-list" id="libList"></div>
+          <iframe class="pdf-frame" id="previewFrame" title="Embedded PDF preview" style="display:none;"></iframe>
+          <div class="img-wrap" id="previewImgWrap" style="display:none;">
+            <img id="previewImg" alt="Image preview" />
+          </div>
+          <pre class="text-preview" id="previewText" style="display:none;"></pre>
         </div>
       </div>
+
+      <div class="vpanel" id="vpanel-evidence">
+        <div class="empty-pane" id="evidenceEmpty">
+          Select a citation chip in a reply to inspect hybrid retrieval scores and the exact chunk snippet.
+        </div>
+        <div class="ev-scroll" id="evidenceActive" style="display:none;"></div>
+      </div>
+
+      <div class="vpanel" id="vpanel-library">
+        <div class="lib-top">
+          <input type="search" id="libSearch" class="field-input" placeholder="Search synced Drive files…" aria-label="Search synced files" />
+          <div class="fpills">
+            <button type="button" class="fpill active" data-lib-filter="all">All</button>
+            <button type="button" class="fpill" data-lib-filter="indexed">Indexed</button>
+            <button type="button" class="fpill" data-lib-filter="other">Skipped / Failed</button>
+          </div>
+        </div>
+        <div class="lib-list" id="libList"></div>
+      </div>
     </aside>
+  </main>
+
+  <!-- Floating Glass Composer -->
+  <div class="composer-dock">
+    <form class="composer-form" id="composerForm">
+      <textarea
+        id="promptInput"
+        rows="1"
+        placeholder="Ask anything about your Google Drive…"
+        aria-label="Ask Google Drive"
+      ></textarea>
+      <button type="submit" class="send-btn" id="sendBtn" aria-label="Send">↑</button>
+    </form>
   </div>
 
-  <!-- Settings & RBAC Modal -->
+  <!-- Settings Modal -->
   <dialog id="settingsDialog" closedby="any" aria-labelledby="settingsTitle">
     <div class="dlg-head">
       <h1 id="settingsTitle">Workspace Settings</h1>
-      <button type="button" class="icon-btn" data-close-dialog="settingsDialog" aria-label="Close settings">✕</button>
+      <button type="button" class="icon-close" data-close-dialog="settingsDialog" aria-label="Close">✕</button>
     </div>
     <div class="dlg-body">
       <div class="field">
         <label for="roleSelect">Access Role (RBAC)</label>
-        <select id="roleSelect" class="input">
+        <select id="roleSelect" class="field-input">
           <option value="employee">employee — Restricted/ hidden</option>
           <option value="hr_leadership">hr_leadership — Restricted/ allowed</option>
         </select>
       </div>
       <div class="field">
-        <label for="folderSelect">Folder Scope Filter</label>
-        <select id="folderSelect" class="input">
+        <label for="folderSelect">Folder Scope</label>
+        <select id="folderSelect" class="field-input">
           <option value="">All folders</option>
           <option value="Policies">Policies/</option>
           <option value="HR">HR/</option>
@@ -1075,10 +966,10 @@
         <span>Use query cache</span>
         <input type="checkbox" id="cacheToggle" checked />
       </label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border);">
-        <button type="button" class="btn" id="fullSyncBtn">Full Re-sync</button>
-        <button type="button" class="btn" id="clearCacheBtn">Clear Cache</button>
-        <a class="btn" href="/docs" target="_blank" rel="noopener">OpenAPI Docs ↗</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--hairline);">
+        <button type="button" class="sq-btn dark" id="fullSyncBtn">Full Re-sync</button>
+        <button type="button" class="sq-btn soft" id="clearCacheBtn">Clear Cache</button>
+        <a class="sq-btn soft" href="/docs" target="_blank" rel="noopener" style="text-decoration:none;">OpenAPI Docs ↗</a>
       </div>
     </div>
   </dialog>
@@ -1086,8 +977,8 @@
   <!-- Sync Diff Modal -->
   <dialog id="syncDialog" class="wide" closedby="any" aria-labelledby="syncTitle">
     <div class="dlg-head">
-      <h1 id="syncTitle">Sync Report</h1>
-      <button type="button" class="icon-btn" data-close-dialog="syncDialog" aria-label="Close sync report">✕</button>
+      <h1 id="syncTitle">Google Drive Sync Report</h1>
+      <button type="button" class="icon-close" data-close-dialog="syncDialog" aria-label="Close">✕</button>
     </div>
     <div class="dlg-body">
       <div id="syncPills" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
@@ -1104,29 +995,304 @@
     (() => {
       'use strict';
 
-      const STORAGE_KEY = 'nimbus_bento_threads_v1';
-      let threads = [];
-      let activeThreadId = null;
+      // ============================================================
+      // 1. REAL-TIME WEBGL RAYMARCHED 3D ARCHITECTURAL TUNNEL + RING
+      //    Zero external CDN dependencies · ACES tone-mapped · 60fps
+      // ============================================================
+      const canvas = document.getElementById('scene3d');
+      const motionBtn = document.getElementById('motionToggleBtn');
+      let motionPaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let pulse = 0; // Energy surge on query/sync
+      let mouseX = 0, mouseY = 0, smoothX = 0, smoothY = 0;
+      let simTime = 0, lastNow = performance.now();
+      let gl = null, uRes = null, uTime = null, uMouse = null, uPulse = null;
+
+      function initWebGL() {
+        gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+        if (!gl) return;
+
+        const vsSrc = `
+          attribute vec2 a_pos;
+          void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+        `;
+
+        // Architectural receding concrete arches + floating brushed chrome faceted ring
+        const fsSrc = `
+          precision highp float;
+          uniform vec2 u_res;
+          uniform float u_time;
+          uniform vec2 u_mouse;
+          uniform float u_pulse;
+
+          mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+          // Smooth beveled ring (outer titanium-chrome band, inner sleek curved wall)
+          float sdChromeRing(vec3 p, float R, float halfW, float thick) {
+            vec2 q = vec2(length(p.xy) - R, p.z);
+            vec2 d = abs(q) - vec2(thick, halfW);
+            float core = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - 0.048;
+            // Subtle flat bevel facet modulation on the outer edge
+            return core;
+          }
+
+          // Receding architectural concrete arch ribs
+          float sdArchTunnel(vec3 p) {
+            float rep = 2.15;
+            vec3 q = p;
+            q.z = mod(p.z + 1.0, rep) - rep * 0.5;
+            // Arch frame: solid wall outside a tall rounded opening
+            vec2 a = vec2(abs(q.x), q.y + 0.18);
+            float archR = 2.12;
+            float opening;
+            if (a.y > 0.0) {
+              opening = length(a) - archR;
+            } else {
+              opening = a.x - archR;
+            }
+            // Inner curved rib face vs hollow gap between arches
+            float wall = -opening;
+            float rib = max(wall, abs(q.z) - 0.62);
+            // Secondary deeper ceiling shell so gaps show soft slate concrete shadow
+            float shell = -(length(vec2(p.x, max(p.y + 0.25, 0.0))) - 3.35);
+            // Subtle floor plane
+            float floorD = p.y + 1.65;
+            return min(min(rib, shell), floorD);
+          }
+
+          // Returns vec2(dist, matId): 1.0 = concrete arch, 2.0 = chrome ring, 3.0 = tiny inner sensor
+          vec2 mapScene(vec3 p) {
+            // Subtle curved perspective down the tunnel
+            vec3 tp = p;
+            tp.x += sin(p.z * 0.10 + u_time * 0.06) * 0.38;
+
+            float dTunnel = sdArchTunnel(tp);
+
+            // Floating centerpiece chrome ring
+            vec3 rp = p - vec3(0.0, 0.06 + sin(u_time * 0.85) * 0.04, -0.35);
+            rp.xz *= rot(0.32 + u_mouse.x * 0.36 + sin(u_time * 0.32) * 0.16 + u_pulse * 0.35);
+            rp.yz *= rot(-0.18 + u_mouse.y * 0.24 + cos(u_time * 0.26) * 0.08);
+            float dRing = sdChromeRing(rp, 0.88, 0.24, 0.082);
+
+            // Micro optical sensor dots inside bottom inner rim (subtle green/amber craft glint)
+            float s1 = length(rp - vec3(-0.34, -0.74, -0.02)) - 0.065;
+            float s2 = length(rp - vec3(0.08, -0.79, 0.02)) - 0.055;
+            float dSensor = min(s1, s2);
+
+            vec2 res = vec2(dTunnel, 1.0);
+            if (dRing < res.x) res = vec2(dRing, 2.0);
+            if (dSensor < res.x && dSensor > dRing - 0.03) res = vec2(dSensor, 3.0);
+            return res;
+          }
+
+          vec3 calcNormal(vec3 p) {
+            vec2 e = vec2(0.0025, 0.0);
+            return normalize(vec3(
+              mapScene(p + e.xyy).x - mapScene(p - e.xyy).x,
+              mapScene(p + e.yxy).x - mapScene(p - e.yxy).x,
+              mapScene(p + e.yyx).x - mapScene(p - e.yyx).x
+            ));
+          }
+
+          // Studio HDR reflection environment for brushed chrome ring
+          vec3 envMap(vec3 rd) {
+            vec3 sky = mix(vec3(0.42, 0.51, 0.61), vec3(0.78, 0.86, 0.93), clamp(rd.y * 0.7 + 0.5, 0.0, 1.0));
+            // Overhead softbox
+            float box1 = smoothstep(0.68, 0.92, dot(rd, normalize(vec3(-0.55, 0.72, 0.38))));
+            // Right rim softbox
+            float box2 = smoothstep(0.55, 0.90, dot(rd, normalize(vec3(0.82, 0.18, 0.52))));
+            // Lower bounce strip
+            float band = smoothstep(0.08, 0.0, abs(rd.y + 0.18)) * 0.25;
+            // Subtle dark horizon occlusion line for realistic liquid-chrome contrast
+            float darkBand = smoothstep(0.18, 0.0, abs(rd.y - 0.08)) * smoothstep(0.2, 0.8, abs(rd.x));
+            vec3 col = sky + vec3(1.15, 1.18, 1.22) * box1 + vec3(0.62, 0.72, 0.82) * box2 + vec3(band);
+            col *= (1.0 - darkBand * 0.58);
+            return col;
+          }
+
+          vec3 aces(vec3 x) {
+            return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+          }
+
+          void main() {
+            vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+
+            // Camera glides gently with cursor parallax
+            vec3 ro = vec3(u_mouse.x * 0.42, 0.08 + u_mouse.y * 0.24, 3.05 - u_pulse * 0.18);
+            vec3 ta = vec3(0.0, 0.04, -1.6);
+            vec3 cw = normalize(ta - ro);
+            vec3 cu = normalize(cross(cw, vec3(0.0, 1.0, 0.0)));
+            vec3 cv = cross(cu, cw);
+            vec3 rd = normalize(uv.x * cu + uv.y * cv + 1.48 * cw);
+
+            // Raymarch
+            float t = 0.0;
+            float mat = 0.0;
+            bool hit = false;
+            for (int i = 0; i < 68; i++) {
+              vec3 p = ro + rd * t;
+              vec2 h = mapScene(p);
+              if (h.x < 0.0025) { mat = h.y; hit = true; break; }
+              t += h.x * 0.92;
+              if (t > 26.0) break;
+            }
+
+            vec3 fogCol = vec3(0.56, 0.65, 0.74);
+            vec3 col = fogCol;
+
+            if (hit) {
+              vec3 p = ro + rd * t;
+              vec3 n = calcNormal(p);
+              vec3 lightDir = normalize(vec3(-0.62, 0.72, 0.48));
+              vec3 rimDir = normalize(vec3(0.70, 0.25, -0.60));
+
+              if (mat < 1.5) {
+                // Architectural smooth matte slate-blue concrete
+                float diff = max(dot(n, lightDir), 0.0);
+                float rim = pow(max(1.0 - max(dot(n, -rd), 0.0), 0.0), 3.0);
+                // Diagonal window light beam sweeping across upper-left arch
+                float shaft = smoothstep(-0.8, 1.6, p.y * 0.85 - p.x * 0.65) * smoothstep(14.0, 1.0, p.z + 5.0);
+                // Ambient occlusion approximation from arch depth
+                float ao = clamp(0.45 + 0.55 * n.y * 0.5 + 0.35 * smoothstep(0.0, 1.0, abs(mod(p.z + 1.0, 2.15) - 1.075)), 0.35, 1.0);
+                vec3 base = vec3(0.44, 0.54, 0.64);
+                col = base * (0.42 + 0.62 * diff) * ao;
+                col += vec3(0.32, 0.38, 0.44) * shaft * (0.35 + 0.45 * diff);
+                col += vec3(0.28, 0.35, 0.42) * rim * 0.45;
+                // Gentle depth mist into the bright tunnel vanishing point
+                float fog = 1.0 - exp(-t * 0.095);
+                col = mix(col, vec3(0.70, 0.77, 0.84), fog);
+              } else if (mat < 2.5) {
+                // Brushed liquid-chrome / titanium ring
+                vec3 ref = reflect(rd, n);
+                float fres = 0.08 + 0.92 * pow(1.0 - max(dot(n, -rd), 0.0), 3.2);
+                vec3 env = envMap(ref);
+                float spec = pow(max(dot(ref, lightDir), 0.0), 42.0);
+                float spec2 = pow(max(dot(ref, rimDir), 0.0), 18.0);
+                // Subtle warm-amber/emerald micro reflection bounce inside lower inner band
+                float innerBounce = smoothstep(-0.4, -0.95, p.y) * smoothstep(0.0, -0.5, n.y) * 0.45;
+                col = env * (0.62 + 0.55 * fres);
+                col += vec3(1.15, 1.18, 1.24) * spec * 0.9;
+                col += vec3(0.55, 0.68, 0.82) * spec2 * 0.35;
+                col += vec3(0.55, 0.48, 0.22) * innerBounce * smoothstep(0.0, -0.45, p.x);
+                col += vec3(0.18, 0.52, 0.32) * innerBounce * smoothstep(-0.1, 0.45, p.x);
+              } else {
+                // Subtle inner optical sensor lens
+                vec3 ref = reflect(rd, n);
+                float isLeft = smoothstep(-0.08, -0.20, p.x);
+                vec3 tint = mix(vec3(0.18, 0.62, 0.36), vec3(0.88, 0.64, 0.16), isLeft);
+                col = mix(tint, envMap(ref), 0.45);
+              }
+            }
+
+            // Soft vignette & ACES tone mapping
+            float vig = 1.0 - 0.18 * dot(uv, uv);
+            col = aces(col * vig * (1.0 + u_pulse * 0.08));
+            col = pow(col, vec3(1.0 / 2.2));
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `;
+
+        function compile(type, src) {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+            console.warn('WebGL shader error:', gl.getShaderInfoLog(s));
+            return null;
+          }
+          return s;
+        }
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) { gl = null; return; }
+
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { gl = null; return; }
+        gl.useProgram(prog);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+        const aPos = gl.getAttribLocation(prog, 'a_pos');
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+        uRes = gl.getUniformLocation(prog, 'u_res');
+        uTime = gl.getUniformLocation(prog, 'u_time');
+        uMouse = gl.getUniformLocation(prog, 'u_mouse');
+        uPulse = gl.getUniformLocation(prog, 'u_pulse');
+      }
+
+      function resizeGL() {
+        // Render at crisp balanced DPR (max 1.25x for raymarch silky 60fps everywhere)
+        const scale = Math.min(window.devicePixelRatio || 1, 1.25);
+        canvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
+        canvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
+        if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+
+      function renderGL(now = performance.now()) {
+        if (!gl) return;
+        const dt = Math.min(0.05, (now - lastNow) / 1000);
+        lastNow = now;
+        smoothX += (mouseX - smoothX) * 0.06;
+        smoothY += (mouseY - smoothY) * 0.06;
+        pulse *= 0.94;
+        if (!motionPaused) simTime += dt;
+
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uTime, simTime);
+        gl.uniform2f(uMouse, smoothX, smoothY);
+        gl.uniform1f(uPulse, pulse);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        if (!motionPaused || pulse > 0.01) {
+          requestAnimationFrame(renderGL);
+        }
+      }
+
+      window.addEventListener('resize', () => { resizeGL(); if (motionPaused) renderGL(); });
+      window.addEventListener('pointermove', (e) => {
+        mouseX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+        mouseY = -(e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      }, { passive: true });
+
+      function syncMotionBtn() {
+        motionBtn.textContent = motionPaused ? 'Play 3D' : 'Pause 3D';
+      }
+      motionBtn.addEventListener('click', () => {
+        motionPaused = !motionPaused;
+        syncMotionBtn();
+        lastNow = performance.now();
+        if (!motionPaused) requestAnimationFrame(renderGL);
+      });
+
+      initWebGL();
+      resizeGL();
+      syncMotionBtn();
+      renderGL();
+
+      // ============================================================
+      // 2. APPLICATION STATE & SAFE DOM HELPERS
+      // ============================================================
+      let messages = [];
       let docsCache = [];
       let libFilter = 'all';
       let activeDocId = null;
       let isBusy = false;
 
-      // Refs
-      const workspace = document.getElementById('workspace');
-      const threadsList = document.getElementById('threadsList');
-      const messagesList = document.getElementById('messagesList');
-      const emptyState = document.getElementById('emptyState');
-      const emptySub = document.getElementById('emptySub');
-      const chatScroll = document.getElementById('chatScroll');
-      const chatTitle = document.getElementById('chatTitle');
-      const chatSub = document.getElementById('chatSub');
+      const body = document.body;
       const promptInput = document.getElementById('promptInput');
       const composerForm = document.getElementById('composerForm');
       const sendBtn = document.getElementById('sendBtn');
-      const activeFilters = document.getElementById('activeFilters');
+      const messagesList = document.getElementById('messagesList');
+      const chatScroll = document.getElementById('chatScroll');
+      const toolbarPills = document.getElementById('toolbarPills');
       const statusDot = document.getElementById('statusDot');
-      const driveLabel = document.getElementById('driveLabel');
+      const statusLabel = document.getElementById('statusLabel');
+      const statusDesc = document.getElementById('statusDesc');
       const roleSelect = document.getElementById('roleSelect');
       const folderSelect = document.getElementById('folderSelect');
       const archivedToggle = document.getElementById('archivedToggle');
@@ -1153,7 +1319,6 @@
         });
       });
 
-      // Safe DOM builder (zero innerHTML with untrusted data)
       function el(tag, attrs, ...children) {
         const node = document.createElement(tag);
         if (attrs) {
@@ -1172,118 +1337,64 @@
         return node;
       }
 
-      // Viewer Tab switching
+      // Navigation mode helpers
+      function setMode(inChat, showViewer = true) {
+        body.classList.toggle('in-chat', inChat);
+        body.classList.toggle('no-viewer', !showViewer);
+        document.getElementById('navHome').classList.toggle('active', !inChat);
+        document.getElementById('navLibrary').classList.toggle('active', inChat && showViewer);
+        document.getElementById('toggleViewerBtn').textContent = showViewer ? 'Hide viewer' : 'Show viewer';
+      }
+
       function setViewerTab(name) {
         document.querySelectorAll('.vtab').forEach((b) => b.classList.toggle('active', b.dataset.vtab === name));
         document.querySelectorAll('.vpanel').forEach((p) => p.classList.toggle('active', p.id === `vpanel-${name}`));
-        workspace.classList.remove('no-viewer');
+        setMode(true, true);
       }
-      document.querySelectorAll('.vtab').forEach((btn) => {
-        btn.addEventListener('click', () => setViewerTab(btn.dataset.vtab));
-      });
+      document.querySelectorAll('.vtab').forEach((b) => b.addEventListener('click', () => setViewerTab(b.dataset.vtab)));
 
-      // Default right pane to Library on desktop so users immediately see their synced Drive files
-      if (window.innerWidth <= 820) {
-        workspace.classList.add('no-sidebar', 'no-viewer');
-      } else {
-        setViewerTab('library');
-      }
-
-      // Pane toggles
-      document.getElementById('toggleSidebarBtn').addEventListener('click', () => workspace.classList.toggle('no-sidebar'));
-      document.getElementById('closeSidebarBtn').addEventListener('click', () => workspace.classList.add('no-sidebar'));
+      document.getElementById('brandHomeBtn').addEventListener('click', () => setMode(false, false));
+      document.getElementById('navHome').addEventListener('click', () => setMode(false, false));
+      document.getElementById('navLibrary').addEventListener('click', () => { loadLibrary(); setViewerTab('library'); });
+      document.getElementById('cardLibBtn').addEventListener('click', () => { loadLibrary(); setViewerTab('library'); });
+      document.getElementById('cornerPreviewBtn').addEventListener('click', () => { loadLibrary(); setViewerTab('library'); });
+      document.getElementById('startChatBtn').addEventListener('click', () => { setMode(messages.length > 0, true); promptInput.focus(); });
+      document.getElementById('navSync').addEventListener('click', () => runSync('incremental'));
+      document.getElementById('cardSyncBtn').addEventListener('click', () => runSync('incremental'));
+      document.getElementById('navSettings').addEventListener('click', () => settingsDialog.showModal());
+      document.getElementById('cardSettingsBtn').addEventListener('click', () => settingsDialog.showModal());
+      document.getElementById('closeViewerBtn').addEventListener('click', () => setMode(true, false));
       document.getElementById('toggleViewerBtn').addEventListener('click', () => {
-        if (workspace.classList.contains('no-viewer')) {
-          workspace.classList.remove('no-viewer');
-          loadLibrary();
-        } else {
-          workspace.classList.add('no-viewer');
-        }
+        setMode(true, body.classList.contains('no-viewer'));
       });
-      document.getElementById('closeViewerBtn').addEventListener('click', () => workspace.classList.add('no-viewer'));
-      document.getElementById('openSettingsBtn').addEventListener('click', () => settingsDialog.showModal());
+      document.getElementById('newChatBtn').addEventListener('click', () => {
+        messages = [];
+        renderMessages();
+        setMode(false, false);
+        promptInput.focus();
+      });
 
-      // Active filter pills under composer
-      function renderFilterChips() {
-        activeFilters.replaceChildren();
-        const role = roleSelect.value;
-        if (role !== 'employee') activeFilters.appendChild(el('span', { class: 'tag warn', text: `Role: ${role}` }));
+      // Toolbar pills showing active RBAC / filter state
+      function renderToolbarPills() {
+        toolbarPills.replaceChildren();
+        toolbarPills.appendChild(el('span', { class: 'glass-pill', text: `Role: ${roleSelect.value}` }));
         if (folderSelect.value) {
-          activeFilters.appendChild(el('button', {
+          toolbarPills.appendChild(el('button', {
             type: 'button',
-            class: 'tag ok',
-            style: 'cursor:pointer;',
+            class: 'glass-pill btn-pill',
             text: `${folderSelect.value}/ ✕`,
-            onclick: () => { folderSelect.value = ''; renderFilterChips(); },
+            onclick: () => { folderSelect.value = ''; renderToolbarPills(); },
           }));
         }
-        if (!archivedToggle.checked) activeFilters.appendChild(el('span', { class: 'tag', text: 'No archive' }));
-        if (!cacheToggle.checked) activeFilters.appendChild(el('span', { class: 'tag', text: 'Cache off' }));
       }
-      [roleSelect, folderSelect, archivedToggle, cacheToggle].forEach((c) => c.addEventListener('change', renderFilterChips));
-      renderFilterChips();
+      [roleSelect, folderSelect].forEach((c) => c.addEventListener('change', renderToolbarPills));
+      renderToolbarPills();
 
-      // Threads persistence
-      function loadThreads() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          threads = raw ? JSON.parse(raw) : [];
-          if (!Array.isArray(threads)) threads = [];
-        } catch { threads = []; }
-        if (!threads.length) createThread(false);
-        else activeThreadId = threads[0].id;
-      }
-      function saveThreads() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(threads.slice(0, 30))); } catch {}
-      }
-      function activeThread() {
-        return threads.find((t) => t.id === activeThreadId) || threads[0];
-      }
-      function createThread(render = true) {
-        const t = { id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), title: 'New chat', messages: [] };
-        threads.unshift(t);
-        activeThreadId = t.id;
-        saveThreads();
-        if (render) { renderThreads(); renderMessages(); promptInput.focus(); }
-      }
-      function deleteThread(id) {
-        threads = threads.filter((t) => t.id !== id);
-        if (!threads.length) createThread(false);
-        if (activeThreadId === id) activeThreadId = threads[0].id;
-        saveThreads();
-        renderThreads();
-        renderMessages();
-      }
-      function renderThreads() {
-        threadsList.replaceChildren();
-        for (const t of threads) {
-          threadsList.appendChild(
-            el('div', {
-              class: 'thread' + (t.id === activeThreadId ? ' active' : ''),
-              role: 'button',
-              tabindex: '0',
-              onclick: () => { activeThreadId = t.id; renderThreads(); renderMessages(); },
-              onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activeThreadId = t.id; renderThreads(); renderMessages(); } },
-            },
-              el('span', { class: 'thread-title', text: t.title }),
-              el('button', {
-                type: 'button',
-                class: 'thread-x',
-                'aria-label': `Delete ${t.title}`,
-                text: '✕',
-                onclick: (e) => { e.stopPropagation(); deleteThread(t.id); },
-              })
-            )
-          );
-        }
-      }
-
-      // Formatted text renderer (clean ChatGPT/Claude reading rhythm)
-      function renderAnswer(container, text) {
+      // Safe formatted text rendering
+      function renderFormattedText(container, text) {
         container.replaceChildren();
-        const lines = String(text || '').split('\n');
         let ul = null;
-        for (const raw of lines) {
+        for (const raw of String(text || '').split('\n')) {
           const line = raw.trim();
           if (!line) { ul = null; continue; }
           if (line.startsWith('- ') || line.startsWith('• ')) {
@@ -1298,245 +1409,204 @@
         }
       }
 
-      // Inline Document Preview
+      // Live Document Preview
       async function openPreview(docId, pageNum = null, citation = null) {
         activeDocId = docId;
         renderLibrary();
         setViewerTab('preview');
-
-        const previewEmpty = document.getElementById('previewEmpty');
-        const previewActive = document.getElementById('previewActive');
-        const previewName = document.getElementById('previewName');
-        const previewTags = document.getElementById('previewTags');
-        const previewOpenLink = document.getElementById('previewOpenLink');
-        const previewFrame = document.getElementById('previewFrame');
-        const previewImgWrap = document.getElementById('previewImgWrap');
-        const previewImg = document.getElementById('previewImg');
-        const previewText = document.getElementById('previewText');
-
-        previewEmpty.style.display = 'none';
-        previewActive.style.display = 'flex';
-        previewName.textContent = 'Loading…';
-        previewTags.replaceChildren();
-        previewFrame.style.display = 'none';
-        previewImgWrap.style.display = 'none';
-        previewText.style.display = 'none';
-
-        // Also populate Evidence tab if opened from a citation
         if (citation) renderEvidence(citation);
+
+        const empty = document.getElementById('previewEmpty');
+        const active = document.getElementById('previewActive');
+        const name = document.getElementById('previewName');
+        const tags = document.getElementById('previewTags');
+        const link = document.getElementById('previewDriveLink');
+        const frame = document.getElementById('previewFrame');
+        const imgWrap = document.getElementById('previewImgWrap');
+        const img = document.getElementById('previewImg');
+        const txt = document.getElementById('previewText');
+
+        empty.style.display = 'none';
+        active.style.display = 'flex';
+        name.textContent = 'Loading…';
+        tags.replaceChildren();
+        frame.style.display = 'none';
+        imgWrap.style.display = 'none';
+        txt.style.display = 'none';
 
         try {
           const role = encodeURIComponent(roleSelect.value);
           const res = await fetch(`/documents/${encodeURIComponent(docId)}/preview?role=${role}`);
           if (!res.ok) {
-            const msg = res.status === 403 ? 'Restricted document — switch Access Role in Settings to preview.' : `Preview unavailable (HTTP ${res.status}).`;
-            previewName.textContent = 'Unavailable';
-            previewText.style.display = 'block';
-            previewText.textContent = msg;
+            name.textContent = 'Access restricted';
+            txt.textContent = res.status === 403
+              ? 'Restricted document. Change Access Role in Settings to preview.'
+              : `Preview unavailable (HTTP ${res.status}).`;
+            txt.style.display = 'block';
             return;
           }
           const d = await res.json();
-          previewName.textContent = d.file_name;
-
-          if (d.folder_path) previewTags.appendChild(el('span', { class: 'tag', text: d.folder_path }));
-          if (d.is_google_doc) previewTags.appendChild(el('span', { class: 'tag ok', text: 'Google Doc' }));
-          if (d.ocr_used) previewTags.appendChild(el('span', { class: 'tag ok', text: 'OCR' }));
-          if (d.encoding_used && d.encoding_used !== 'utf-8') previewTags.appendChild(el('span', { class: 'tag', text: d.encoding_used }));
-          if (d.is_archived) previewTags.appendChild(el('span', { class: 'tag warn', text: 'Archived' }));
-          if (d.is_restricted) previewTags.appendChild(el('span', { class: 'tag warn', text: 'Restricted' }));
-          if (pageNum) previewTags.appendChild(el('span', { class: 'tag', text: `Page ${pageNum}` }));
-          if (d.policy_metadata && d.policy_metadata.policy_version) {
-            previewTags.appendChild(el('span', { class: 'tag', text: `v${d.policy_metadata.policy_version}` }));
-          }
+          name.textContent = d.file_name;
+          if (d.folder_path) tags.appendChild(el('span', { class: 'badge', text: d.folder_path }));
+          if (d.is_google_doc) tags.appendChild(el('span', { class: 'badge ok', text: 'Google Doc' }));
+          if (d.ocr_used) tags.appendChild(el('span', { class: 'badge ok', text: 'OCR' }));
+          if (d.encoding_used && d.encoding_used !== 'utf-8') tags.appendChild(el('span', { class: 'badge', text: d.encoding_used }));
+          if (d.is_archived) tags.appendChild(el('span', { class: 'badge warn', text: 'Archived' }));
+          if (d.is_restricted) tags.appendChild(el('span', { class: 'badge warn', text: 'Restricted' }));
+          if (pageNum) tags.appendChild(el('span', { class: 'badge', text: `Page ${pageNum}` }));
 
           if (d.web_view_link && d.web_view_link.startsWith('http')) {
-            previewOpenLink.href = d.web_view_link;
-            previewOpenLink.style.display = 'inline-flex';
+            link.href = d.web_view_link;
+            link.style.display = 'inline-flex';
           } else {
-            previewOpenLink.style.display = 'none';
+            link.style.display = 'none';
           }
 
           if (d.is_pdf && d.file_url) {
-            const hash = pageNum ? `#page=${pageNum}` : '';
-            previewFrame.src = d.file_url + hash;
-            previewFrame.style.display = 'block';
+            frame.src = d.file_url + (pageNum ? `#page=${pageNum}` : '');
+            frame.style.display = 'block';
           } else if (d.is_image && d.file_url) {
-            previewImg.src = d.file_url;
-            previewImgWrap.style.display = 'grid';
+            img.src = d.file_url;
+            imgWrap.style.display = 'grid';
           } else {
-            previewText.textContent = d.text_preview || d.reason || '(Empty document)';
-            previewText.style.display = 'block';
+            txt.textContent = d.text_preview || d.reason || '(Empty file)';
+            txt.style.display = 'block';
           }
         } catch (err) {
-          previewName.textContent = 'Error';
-          previewText.style.display = 'block';
-          previewText.textContent = String(err.message);
+          name.textContent = 'Error';
+          txt.textContent = String(err.message);
+          txt.style.display = 'block';
         }
       }
 
-      // Evidence breakdown tab
+      // Evidence Tab
       function renderEvidence(c) {
-        const empty = document.getElementById('evidenceEmpty');
+        document.getElementById('evidenceEmpty').style.display = 'none';
         const box = document.getElementById('evidenceActive');
-        empty.style.display = 'none';
         box.style.display = 'grid';
         box.replaceChildren();
 
         const meter = (label, val, max) => {
           const pct = Math.max(0, Math.min(100, (Number(val || 0) / max) * 100));
           return el('div', { class: 'meter' },
-            el('div', { class: 'meter-head' }, el('span', { text: label }), el('span', { text: Number(val || 0).toFixed(3) })),
+            el('div', { class: 'meter-top' }, el('span', { text: label }), el('span', { text: Number(val || 0).toFixed(3) })),
             el('div', { class: 'meter-track' }, el('div', { class: 'meter-fill', style: `width:${pct.toFixed(1)}%` }))
           );
         };
-
-        box.appendChild(
-          el('div', { class: 'doc-banner-name', text: c.file_name || c.doc_id })
-        );
-        const tags = el('div', { class: 'doc-banner-tags' });
-        if (c.folder_path) tags.appendChild(el('span', { class: 'tag', text: c.folder_path }));
-        if (c.page_number !== null && c.page_number !== undefined) tags.appendChild(el('span', { class: 'tag', text: `Page ${c.page_number}` }));
-        if (c.section_title) tags.appendChild(el('span', { class: 'tag', text: c.section_title }));
-        if (c.policy_version) tags.appendChild(el('span', { class: 'tag ok', text: `v${c.policy_version}` }));
-        if (c.effective_date) tags.appendChild(el('span', { class: 'tag', text: c.effective_date }));
-        if (c.is_archived) tags.appendChild(el('span', { class: 'tag warn', text: 'Archived' }));
+        box.appendChild(el('div', { class: 'doc-title', text: c.file_name || c.doc_id }));
+        const tags = el('div', { class: 'doc-tags' });
+        if (c.folder_path) tags.appendChild(el('span', { class: 'badge', text: c.folder_path }));
+        if (c.page_number != null) tags.appendChild(el('span', { class: 'badge', text: `Page ${c.page_number}` }));
+        if (c.policy_version) tags.appendChild(el('span', { class: 'badge ok', text: `v${c.policy_version}` }));
+        if (c.effective_date) tags.appendChild(el('span', { class: 'badge', text: c.effective_date }));
         box.appendChild(tags);
-
         box.appendChild(
-          el('div', { class: 'meter-card' },
+          el('div', { class: 'meter-box' },
             meter('Hybrid Relevance', c.score, 1.0),
             meter('Dense Cosine (BGE)', c.dense_score, 1.0),
             meter('BM25 Lexical', c.bm25_score, Math.max(15, Number(c.bm25_score || 0))),
           )
         );
-        box.appendChild(el('div', { class: 'sec-label', style: 'padding:0;', text: 'Retrieved Chunk Snippet' }));
-        box.appendChild(el('pre', { class: 'snippet-card', text: c.snippet || '(no snippet)' }));
+        box.appendChild(el('pre', { class: 'snippet-box', text: c.snippet || '(no snippet)' }));
         box.appendChild(
           el('button', {
             type: 'button',
-            class: 'btn',
-            text: 'Open Full Document Preview',
+            class: 'sq-btn dark',
+            text: 'View Full Document',
             onclick: () => openPreview(c.doc_id, c.page_number, c),
           })
         );
       }
 
-      // Render Messages
-      function buildAssistantMsg(m) {
-        const aiText = el('div', { class: 'ai-text' });
-        const content = el('div', { class: 'ai-content' }, aiText);
-        const row = el('div', { class: 'assistant-row' },
-          el('div', { class: 'ai-badge', 'aria-hidden': 'true', text: 'N' }),
-          content
-        );
-
-        if (m.pending) {
-          aiText.appendChild(
-            el('div', { class: 'thinking' },
-              el('span', { class: 'thinking-dot' }),
-              el('span', { class: 'thinking-dot' }),
-              el('span', { class: 'thinking-dot' }),
-            )
-          );
-          return el('article', { class: 'msg assistant' }, row);
-        }
-
-        if (m.abstained) aiText.classList.add('muted-line');
-        renderAnswer(aiText, m.answer || m.error || '');
-
-        // Interactive Citation Chips (clicking opens live inline preview!)
-        if (Array.isArray(m.citations) && m.citations.length > 0 && !m.abstained) {
-          const strip = el('div', { class: 'cite-strip' });
-          const seen = new Set();
-          let n = 1;
-          for (const c of m.citations) {
-            const label = c.file_name || c.doc_id;
-            if (seen.has(label)) continue;
-            seen.add(label);
-            if (n > 4) break;
-            const idx = n++;
-            strip.appendChild(
-              el('button', {
-                type: 'button',
-                class: 'cite-chip' + (c.doc_id === activeDocId ? ' active' : ''),
-                title: 'Preview document & inspect chunk evidence',
-                onclick: () => openPreview(c.doc_id, c.page_number, c),
-              },
-                el('span', { class: 'cite-idx', text: String(idx) }),
-                el('span', { text: label }),
-              )
-            );
-          }
-          content.appendChild(strip);
-        }
-
-        // Minimal action bar with collapsible technical trace
-        const actions = el('div', { class: 'msg-actions' });
-        if (!m.error) {
-          const copyBtn = el('button', {
-            type: 'button',
-            class: 'mini-btn',
-            text: 'Copy',
-            onclick: async () => {
-              try {
-                await navigator.clipboard.writeText(m.answer || '');
-                copyBtn.textContent = 'Copied';
-                setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
-              } catch {}
-            },
-          });
-          actions.appendChild(copyBtn);
-
-          const trace = el('details', { class: 'trace' }, el('summary', { text: 'Details' }));
-          const trow = el('div', { class: 'trace-row' });
-          if (m.provider) trow.appendChild(el('span', { class: 'tag', text: m.provider }));
-          if (typeof m.latency_ms === 'number') trow.appendChild(el('span', { class: 'tag', text: `${m.latency_ms} ms` }));
-          trow.appendChild(el('span', { class: 'tag ' + (m.cache_hit ? 'ok' : ''), text: m.cache_hit ? 'cache hit' : 'cache miss' }));
-          if (m.abstained) trow.appendChild(el('span', { class: 'tag warn', text: 'abstained' }));
-          for (const w of m.warnings || []) trow.appendChild(el('span', { class: 'tag warn', text: w }));
-          trace.appendChild(trow);
-          actions.appendChild(trace);
-        } else {
-          actions.appendChild(el('span', { class: 'tag err', text: 'Request failed' }));
-        }
-        content.appendChild(actions);
-
-        return el('article', { class: 'msg assistant' }, row);
-      }
-
+      // Messages rendering
       function renderMessages() {
-        const t = activeThread();
-        const msgs = t ? t.messages : [];
-        chatTitle.textContent = t ? t.title : 'New chat';
-        emptyState.style.display = msgs.length === 0 ? 'grid' : 'none';
         messagesList.replaceChildren();
-        for (const m of msgs) {
+        for (const m of messages) {
           if (m.sender === 'user') {
-            messagesList.appendChild(
-              el('article', { class: 'msg user' }, el('div', { class: 'user-bubble', text: m.text }))
-            );
-          } else {
-            messagesList.appendChild(buildAssistantMsg(m));
+            messagesList.appendChild(el('article', { class: 'msg user' }, el('div', { class: 'bubble-user', text: m.text })));
+            continue;
           }
+          const card = el('div', { class: 'card-assistant' });
+          const textEl = el('div', { class: 'ai-text' });
+          if (m.pending) {
+            textEl.appendChild(el('div', { class: 'typing' }, el('span'), el('span'), el('span')));
+            card.appendChild(textEl);
+          } else {
+            if (m.abstained) textEl.classList.add('muted');
+            renderFormattedText(textEl, m.answer || m.error || '');
+            card.appendChild(textEl);
+
+            if (Array.isArray(m.citations) && m.citations.length > 0 && !m.abstained) {
+              const crow = el('div', { class: 'cite-row' });
+              const seen = new Set();
+              let i = 1;
+              for (const c of m.citations) {
+                const label = c.file_name || c.doc_id;
+                if (seen.has(label)) continue;
+                seen.add(label);
+                if (i > 4) break;
+                const idx = i++;
+                crow.appendChild(
+                  el('button', {
+                    type: 'button',
+                    class: 'cite-chip' + (c.doc_id === activeDocId ? ' active' : ''),
+                    onclick: () => openPreview(c.doc_id, c.page_number, c),
+                  },
+                    el('span', { class: 'cite-num', text: String(idx) }),
+                    el('span', { text: label }),
+                  )
+                );
+              }
+              card.appendChild(crow);
+            }
+
+            const foot = el('div', { class: 'msg-foot' });
+            const copyBtn = el('button', {
+              type: 'button',
+              class: 'mini-btn',
+              text: 'Copy',
+              onclick: async () => {
+                try {
+                  await navigator.clipboard.writeText(m.answer || '');
+                  copyBtn.textContent = 'Copied';
+                  setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+                } catch {}
+              },
+            });
+            foot.appendChild(copyBtn);
+            if (!m.error) {
+              const det = el('details', { class: 'trace' }, el('summary', { text: 'Details' }));
+              const tp = el('div', { class: 'trace-pills' });
+              if (m.provider) tp.appendChild(el('span', { class: 'badge', text: m.provider }));
+              if (typeof m.latency_ms === 'number') tp.appendChild(el('span', { class: 'badge', text: `${m.latency_ms} ms` }));
+              tp.appendChild(el('span', { class: 'badge ' + (m.cache_hit ? 'ok' : ''), text: m.cache_hit ? 'cache hit' : 'cache miss' }));
+              if (m.abstained) tp.appendChild(el('span', { class: 'badge warn', text: 'abstained' }));
+              for (const w of m.warnings || []) tp.appendChild(el('span', { class: 'badge warn', text: w }));
+              det.appendChild(tp);
+              foot.appendChild(det);
+            }
+            card.appendChild(foot);
+          }
+          messagesList.appendChild(el('article', { class: 'msg assistant' }, card));
         }
         chatScroll.scrollTop = chatScroll.scrollHeight;
       }
 
-      // Ask /ask
+      // Send Query
       async function sendQuery(raw) {
         const q = String(raw || '').trim();
         if (!q || isBusy) return;
         isBusy = true;
         sendBtn.disabled = true;
+        pulse = 1.0; // Subtle 3D ring + tunnel surge!
+        if (motionPaused) requestAnimationFrame(renderGL);
 
-        const t = activeThread();
-        if (!t.messages.length) t.title = q.length > 40 ? q.slice(0, 40) + '…' : q;
-        t.messages.push({ sender: 'user', text: q });
+        setMode(true, window.innerWidth > 900);
+        messages.push({ sender: 'user', text: q });
         const pending = { sender: 'assistant', pending: true };
-        t.messages.push(pending);
+        messages.push(pending);
         promptInput.value = '';
         autoSize();
-        renderThreads();
         renderMessages();
 
         const payload = {
@@ -1556,27 +1626,22 @@
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           Object.assign(pending, data, { pending: false });
-
-          // Auto-open the top cited document in the right Bento preview on desktop!
-          if (!data.abstained && Array.isArray(data.citations) && data.citations.length > 0 && window.innerWidth > 820) {
-            const top = data.citations[0];
-            openPreview(top.doc_id, top.page_number, top);
+          if (!data.abstained && Array.isArray(data.citations) && data.citations.length > 0 && window.innerWidth > 900) {
+            openPreview(data.citations[0].doc_id, data.citations[0].page_number, data.citations[0]);
           }
         } catch (err) {
-          Object.assign(pending, { pending: false, error: true, answer: `Error: ${err.message}` });
+          Object.assign(pending, { pending: false, error: true, answer: `Request failed: ${err.message}` });
         } finally {
           isBusy = false;
           sendBtn.disabled = false;
-          saveThreads();
           renderMessages();
           promptInput.focus();
         }
       }
 
-      // Composer wiring
       function autoSize() {
         promptInput.style.height = 'auto';
-        promptInput.style.height = Math.min(promptInput.scrollHeight, 180) + 'px';
+        promptInput.style.height = Math.min(promptInput.scrollHeight, 140) + 'px';
       }
       promptInput.addEventListener('input', autoSize);
       promptInput.addEventListener('keydown', (e) => {
@@ -1584,28 +1649,17 @@
       });
       composerForm.addEventListener('submit', (e) => { e.preventDefault(); sendQuery(promptInput.value); });
 
-      document.getElementById('newChatBtn').addEventListener('click', () => createThread(true));
-      document.getElementById('clearChatBtn').addEventListener('click', () => {
-        const t = activeThread();
-        t.messages = [];
-        t.title = 'New chat';
-        saveThreads();
-        renderThreads();
-        renderMessages();
-      });
-
-      // Health & Library
+      // Health, Library & Sync
       async function loadHealth() {
         try {
           const d = await (await fetch('/health')).json();
           statusDot.className = 'dot';
           const src = d.connector_type === 'gdrive' ? 'Google Drive' : 'Local Drive';
-          driveLabel.textContent = `${src} · ${d.documents_indexed}/${d.documents_total}`;
-          chatSub.textContent = `${d.documents_indexed} docs · v${d.index_version}`;
-          emptySub.textContent = `${d.documents_indexed} active documents synced from ${src}. Click any source to preview it live beside the chat.`;
+          statusLabel.textContent = `${src} · ${d.documents_indexed}/${d.documents_total} active`;
+          statusDesc.textContent = `${d.chunks_indexed} indexed chunks via ${d.embedding_model} and ${d.search_backend.toUpperCase()} + BM25 hybrid retrieval (index v${d.index_version}).`;
         } catch {
           statusDot.className = 'dot err';
-          driveLabel.textContent = 'Offline';
+          statusLabel.textContent = 'API unreachable';
         }
       }
 
@@ -1628,34 +1682,28 @@
           return `${doc.file_name} ${doc.folder_path} ${doc.status} ${doc.reason}`.toLowerCase().includes(q);
         });
         for (const doc of items) {
-          const meta = el('div', { class: 'lib-item-meta' });
+          const meta = el('div', { class: 'lib-meta' });
           if (doc.folder_path) meta.appendChild(el('span', { text: doc.folder_path }));
-          if (doc.status === 'indexed') {
-            meta.appendChild(el('span', { class: 'tag ok', text: `${doc.chunk_count} ch` }));
-          } else {
-            meta.appendChild(el('span', { class: doc.status === 'failed' ? 'tag err' : 'tag warn', text: doc.status }));
-          }
-          if (doc.ocr_used) meta.appendChild(el('span', { class: 'tag', text: 'OCR' }));
-          if (doc.mime_type === 'application/vnd.google-apps.document') meta.appendChild(el('span', { class: 'tag', text: 'Doc' }));
-          if (doc.is_restricted) meta.appendChild(el('span', { class: 'tag warn', text: 'Restricted' }));
-          if (doc.is_archived) meta.appendChild(el('span', { class: 'tag warn', text: 'Archived' }));
-
+          if (doc.status === 'indexed') meta.appendChild(el('span', { class: 'badge ok', text: `${doc.chunk_count} ch` }));
+          else meta.appendChild(el('span', { class: doc.status === 'failed' ? 'badge err' : 'badge warn', text: doc.status }));
+          if (doc.ocr_used) meta.appendChild(el('span', { class: 'badge', text: 'OCR' }));
+          if (doc.mime_type === 'application/vnd.google-apps.document') meta.appendChild(el('span', { class: 'badge', text: 'Doc' }));
+          if (doc.is_restricted) meta.appendChild(el('span', { class: 'badge warn', text: 'Restricted' }));
           list.appendChild(
             el('button', {
               type: 'button',
               class: 'lib-item' + (doc.doc_id === activeDocId ? ' active' : ''),
               onclick: () => openPreview(doc.doc_id),
             },
-              el('div', { class: 'lib-item-name', text: doc.file_name }),
-              meta,
+              el('div', { class: 'lib-name', text: doc.file_name }),
+              meta
             )
           );
         }
         if (!items.length) {
-          list.appendChild(el('div', { style: 'padding:18px;text-align:center;color:var(--muted);font-size:12.5px;', text: 'No matching files.' }));
+          list.appendChild(el('div', { class: 'empty-pane', style: 'padding:20px;', text: 'No matching files.' }));
         }
       }
-
       document.getElementById('libSearch').addEventListener('input', renderLibrary);
       document.querySelectorAll('[data-lib-filter]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1665,37 +1713,36 @@
         });
       });
 
-      // Sync & cache actions
       async function runSync(mode) {
-        const btn = document.getElementById('syncBtn');
-        btn.disabled = true;
+        const b1 = document.getElementById('cardSyncBtn');
+        b1.disabled = true;
         statusDot.className = 'dot busy';
-        driveLabel.textContent = `Syncing (${mode})…`;
+        statusLabel.textContent = `Syncing (${mode})…`;
+        pulse = 0.85;
+        if (motionPaused) requestAnimationFrame(renderGL);
         try {
           const data = await (await fetch(`/sync-drive?mode=${mode}`, { method: 'POST' })).json();
           const pills = document.getElementById('syncPills');
           pills.replaceChildren();
           for (const [k, v] of Object.entries(data.summary || {})) {
             const cls = (k === 'failed' && v > 0) ? 'err' : (v > 0 && ['added', 'updated', 'renamed', 'deleted'].includes(k)) ? 'ok' : '';
-            pills.appendChild(el('span', { class: `tag ${cls}`, text: `${k}: ${v}` }));
+            pills.appendChild(el('span', { class: `badge ${cls}`, text: `${k}: ${v}` }));
           }
           const tbody = document.getElementById('syncRows');
           tbody.replaceChildren();
           const evs = data.events || [];
           if (!evs.length) {
-            tbody.appendChild(el('tr', null, el('td', { colspan: '5', style: 'text-align:center;color:var(--muted);', text: 'Up to date — no changes detected.' })));
+            tbody.appendChild(el('tr', null, el('td', { colspan: '5', style: 'text-align:center;color:var(--muted);', text: 'Already up to date.' })));
           } else {
             for (const ev of evs) {
               const cls = ['added', 'updated', 'renamed'].includes(ev.action) ? 'ok' : ev.action === 'failed' ? 'err' : 'warn';
-              tbody.appendChild(
-                el('tr', null,
-                  el('td', null, el('span', { class: `tag ${cls}`, text: ev.action })),
-                  el('td', { text: ev.file_name || '' }),
-                  el('td', { text: ev.folder_path || '/' }),
-                  el('td', { text: String(ev.chunks ?? 0) }),
-                  el('td', { style: 'color:var(--muted);', text: ev.reason || '—' }),
-                )
-              );
+              tbody.appendChild(el('tr', null,
+                el('td', null, el('span', { class: `badge ${cls}`, text: ev.action })),
+                el('td', { text: ev.file_name || '' }),
+                el('td', { text: ev.folder_path || '/' }),
+                el('td', { text: String(ev.chunks ?? 0) }),
+                el('td', { style: 'color:var(--muted);', text: ev.reason || '—' }),
+              ));
             }
           }
           document.getElementById('syncTitle').textContent = `Sync Report (${mode})`;
@@ -1703,22 +1750,20 @@
         } catch (err) {
           alert('Sync failed: ' + err.message);
         } finally {
-          btn.disabled = false;
+          b1.disabled = false;
           await loadHealth();
           await loadLibrary();
         }
       }
-      document.getElementById('syncBtn').addEventListener('click', () => runSync('incremental'));
+
       document.getElementById('fullSyncBtn').addEventListener('click', () => { settingsDialog.close(); runSync('full'); });
       document.getElementById('clearCacheBtn').addEventListener('click', async () => {
         const res = await (await fetch('/cache/clear', { method: 'POST' })).json();
-        alert(`Cleared ${res.cleared_entries} cached query entries.`);
+        alert(`Cleared ${res.cleared_entries} cached entries.`);
       });
 
-      // Boot
-      loadThreads();
-      renderThreads();
-      renderMessages();
+      // Boot on clean landing screen!
+      setMode(false, false);
       loadHealth();
       loadLibrary();
     })();
