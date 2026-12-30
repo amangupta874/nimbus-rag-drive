@@ -9,6 +9,12 @@
 
 A production-grade **Retrieval-Augmented Generation (RAG)** platform over Google Drive featuring **incremental sync**, **Tesseract OCR**, **multi-page table extraction**, **hybrid Dense + BM25 search with RRF**, **confidential folder exclusion**, **prompt-injection defense**, **multi-turn follow-up resolution**, and a **real-time WebGL 3D UI with live inline PDF & document preview**.
 
+## Demo Video
+
+[![Watch Demo — Nimbus RAG](https://img.shields.io/badge/%E2%96%B6%20Watch%20Demo-Nimbus__Rag__demo.mov-0f172a?style=for-the-badge&logo=googledrive&logoColor=white)](https://drive.google.com/file/d/17cOo1XkZhE4LzNNuMP_mNePIvR59lwa0/view?usp=drivesdk)
+
+Direct link: [Nimbus_Rag_demo.mov on Google Drive](https://drive.google.com/file/d/17cOo1XkZhE4LzNNuMP_mNePIvR59lwa0/view?usp=drivesdk)
+
 ---
 
 ## Highlights & Verified Metrics
