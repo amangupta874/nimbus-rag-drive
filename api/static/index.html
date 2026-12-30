@@ -842,7 +842,7 @@
     <div class="status-card-btns">
       <button type="button" class="sq-btn dark" id="cardSyncBtn">Sync now</button>
       <button type="button" class="sq-btn soft" id="cardLibBtn">Browse files</button>
-      <button type="button" class="sq-btn soft" id="cardSettingsBtn">Role</button>
+      <button type="button" class="sq-btn soft" id="cardSettingsBtn">Filters</button>
     </div>
   </aside>
 
@@ -939,13 +939,6 @@
       <button type="button" class="icon-close" data-close-dialog="settingsDialog" aria-label="Close">✕</button>
     </div>
     <div class="dlg-body">
-      <div class="field">
-        <label for="roleSelect">Access Role (RBAC)</label>
-        <select id="roleSelect" class="field-input">
-          <option value="employee">employee — Restricted/ hidden</option>
-          <option value="hr_leadership">hr_leadership — Restricted/ allowed</option>
-        </select>
-      </div>
       <div class="field">
         <label for="folderSelect">Folder Scope</label>
         <select id="folderSelect" class="field-input">
@@ -1293,7 +1286,6 @@
       const statusDot = document.getElementById('statusDot');
       const statusLabel = document.getElementById('statusLabel');
       const statusDesc = document.getElementById('statusDesc');
-      const roleSelect = document.getElementById('roleSelect');
       const folderSelect = document.getElementById('folderSelect');
       const archivedToggle = document.getElementById('archivedToggle');
       const cacheToggle = document.getElementById('cacheToggle');
@@ -1374,10 +1366,9 @@
         promptInput.focus();
       });
 
-      // Toolbar pills showing active RBAC / filter state
+      // Toolbar pills showing active folder filter state
       function renderToolbarPills() {
         toolbarPills.replaceChildren();
-        toolbarPills.appendChild(el('span', { class: 'glass-pill', text: `Role: ${roleSelect.value}` }));
         if (folderSelect.value) {
           toolbarPills.appendChild(el('button', {
             type: 'button',
@@ -1387,7 +1378,7 @@
           }));
         }
       }
-      [roleSelect, folderSelect].forEach((c) => c.addEventListener('change', renderToolbarPills));
+      folderSelect.addEventListener('change', renderToolbarPills);
       renderToolbarPills();
 
       // Safe formatted text rendering
@@ -1435,13 +1426,10 @@
         txt.style.display = 'none';
 
         try {
-          const role = encodeURIComponent(roleSelect.value);
-          const res = await fetch(`/documents/${encodeURIComponent(docId)}/preview?role=${role}`);
+          const res = await fetch(`/documents/${encodeURIComponent(docId)}/preview`);
           if (!res.ok) {
-            name.textContent = 'Access restricted';
-            txt.textContent = res.status === 403
-              ? 'Restricted document. Change Access Role in Settings to preview.'
-              : `Preview unavailable (HTTP ${res.status}).`;
+            name.textContent = 'Unavailable';
+            txt.textContent = `Preview unavailable (HTTP ${res.status}).`;
             txt.style.display = 'block';
             return;
           }
@@ -1452,7 +1440,6 @@
           if (d.ocr_used) tags.appendChild(el('span', { class: 'badge ok', text: 'OCR' }));
           if (d.encoding_used && d.encoding_used !== 'utf-8') tags.appendChild(el('span', { class: 'badge', text: d.encoding_used }));
           if (d.is_archived) tags.appendChild(el('span', { class: 'badge warn', text: 'Archived' }));
-          if (d.is_restricted) tags.appendChild(el('span', { class: 'badge warn', text: 'Restricted' }));
           if (pageNum) tags.appendChild(el('span', { class: 'badge', text: `Page ${pageNum}` }));
 
           if (d.web_view_link && d.web_view_link.startsWith('http')) {
@@ -1611,7 +1598,6 @@
 
         const payload = {
           query: q,
-          role: roleSelect.value,
           use_cache: cacheToggle.checked,
           filters: { include_archived: archivedToggle.checked },
         };
@@ -1688,7 +1674,6 @@
           else meta.appendChild(el('span', { class: doc.status === 'failed' ? 'badge err' : 'badge warn', text: doc.status }));
           if (doc.ocr_used) meta.appendChild(el('span', { class: 'badge', text: 'OCR' }));
           if (doc.mime_type === 'application/vnd.google-apps.document') meta.appendChild(el('span', { class: 'badge', text: 'Doc' }));
-          if (doc.is_restricted) meta.appendChild(el('span', { class: 'badge warn', text: 'Restricted' }));
           list.appendChild(
             el('button', {
               type: 'button',

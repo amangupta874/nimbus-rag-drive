@@ -100,8 +100,7 @@ class SyncService:
         action_label: str,
     ) -> dict[str, Any]:
         is_archived = _is_in_folder(doc.folder_path, self.settings.archived_folder_set)
-        is_restricted = _is_in_folder(doc.folder_path, self.settings.restricted_folder_set)
-        access_level = "restricted" if is_restricted else "internal"
+        access_level = "internal"
 
         parsed = self.parser.parse(raw_bytes, effective_mime, file_name=doc.file_name)
         base_record: dict[str, Any] = {
@@ -119,7 +118,7 @@ class SyncService:
             "reason": parsed.reason,
             "chunk_count": 0,
             "is_archived": is_archived,
-            "is_restricted": is_restricted,
+            "is_restricted": False,
             "access_level": access_level,
             "ocr_used": parsed.ocr_used,
             "encoding_used": parsed.encoding_used,
@@ -304,17 +303,13 @@ class SyncService:
                         is_archived = _is_in_folder(
                             remote.folder_path, self.settings.archived_folder_set
                         )
-                        is_restricted = _is_in_folder(
-                            remote.folder_path, self.settings.restricted_folder_set
-                        )
-                        access_level = "restricted" if is_restricted else "internal"
+                        access_level = "internal"
                         self.search_backend.update_document_metadata(
                             remote.doc_id,
                             {
                                 "file_name": remote.file_name,
                                 "folder_path": remote.folder_path,
                                 "is_archived": is_archived,
-                                "is_restricted": is_restricted,
                                 "access_level": access_level,
                                 "modified_time": remote.modified_time,
                             },
@@ -325,7 +320,7 @@ class SyncService:
                                 "file_name": remote.file_name,
                                 "folder_path": remote.folder_path,
                                 "is_archived": is_archived,
-                                "is_restricted": is_restricted,
+                                "is_restricted": False,
                                 "access_level": access_level,
                                 "modified_time": remote.modified_time,
                                 "last_synced_at": _utc_now(),

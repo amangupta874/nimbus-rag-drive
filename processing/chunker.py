@@ -82,18 +82,15 @@ class StructureAwareChunker:
         chunk_overlap: int = 120,
         table_rows_per_chunk: int = 12,
         archived_folders: set[str] | None = None,
-        restricted_folders: set[str] | None = None,
     ) -> None:
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
         self.table_rows_per_chunk = table_rows_per_chunk
         self.archived_folders = archived_folders or {"archive"}
-        self.restricted_folders = restricted_folders or {"restricted"}
 
     def chunk(self, doc: RemoteDocument, parsed: ParsedDocument) -> list[DocumentChunk]:
         is_archived = _is_in_folder(doc.folder_path, self.archived_folders)
-        is_restricted = _is_in_folder(doc.folder_path, self.restricted_folders)
-        access_level = "restricted" if is_restricted else "internal"
+        access_level = "internal"
 
         raw_chunks: list[tuple[str, int | None, str | None, bool, list[str]]] = []
         # Accumulate consecutive prose within the same section before splitting.
@@ -189,7 +186,6 @@ class StructureAwareChunker:
                 "content_hash": doc_hash,
                 "chunk_hash": chunk_hash,
                 "is_archived": is_archived,
-                "is_restricted": is_restricted,
                 "access_level": access_level,
                 "ocr_used": parsed.ocr_used,
                 "encoding_used": parsed.encoding_used,

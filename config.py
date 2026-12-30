@@ -31,7 +31,6 @@ class Settings(BaseSettings):
     gdrive_oauth_client_secrets: str = "./credentials/client_secret.json"
     gdrive_oauth_token_path: str = "./credentials/token.json"
     archived_folders: str = "Archive"
-    restricted_folders: str = "Restricted"
 
     # Processing
     chunk_size: int = Field(default=900, ge=150, le=8000)
@@ -78,28 +77,13 @@ class Settings(BaseSettings):
     query_cache_enabled: bool = True
     query_cache_ttl_seconds: int = Field(default=3600, ge=0)
 
-    # Security / RBAC
-    restricted_allowed_roles: str = "hr_leadership,admin,executive"
+    # Optional API key header (X-API-Key). Leave empty to disable auth in local dev.
     api_key: str = ""
 
     @property
     def archived_folder_set(self) -> set[str]:
         return {
             p.strip().lower() for p in self.archived_folders.split(",") if p.strip()
-        }
-
-    @property
-    def restricted_folder_set(self) -> set[str]:
-        return {
-            p.strip().lower() for p in self.restricted_folders.split(",") if p.strip()
-        }
-
-    @property
-    def allowed_restricted_roles(self) -> set[str]:
-        return {
-            r.strip().lower()
-            for r in self.restricted_allowed_roles.split(",")
-            if r.strip()
         }
 
     @property

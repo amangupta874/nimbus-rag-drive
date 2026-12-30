@@ -22,7 +22,6 @@ class SearchFilter:
     policy_code: str | None = None
     access_level: str | None = None
     include_archived: bool = True
-    include_restricted: bool | None = None
 
 
 @dataclass
@@ -42,10 +41,6 @@ class SearchResult:
 
 def matches_filter(metadata: dict[str, Any], flt: SearchFilter) -> bool:
     """Evaluate whether a chunk's metadata satisfies a ``SearchFilter``."""
-    is_restricted = bool(metadata.get("is_restricted", False))
-    if is_restricted and not flt.include_restricted:
-        return False
-
     is_archived = bool(metadata.get("is_archived", False))
     if is_archived and not flt.include_archived:
         return False

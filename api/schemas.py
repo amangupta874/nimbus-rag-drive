@@ -14,18 +14,13 @@ class SearchFilterRequest(BaseModel):
     doc_id: str | None = None
     source: str | None = None
     policy_code: str | None = None
-    access_level: Literal["internal", "restricted"] | None = None
+    access_level: str | None = None
     include_archived: bool = True
-    include_restricted: bool | None = Field(
-        default=None,
-        description="Defaults to true for authorized roles and always false for unauthorized roles.",
-    )
 
 
 class AskRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=2000, examples=["What are our company policies on compliance?"])
     top_k: int | None = Field(default=None, ge=1, le=20)
-    role: str = Field(default="employee", description="Caller role for RBAC enforcement (e.g. 'employee', 'hr_leadership').")
     filters: SearchFilterRequest | None = None
     use_cache: bool = True
 
@@ -88,7 +83,6 @@ class DocumentSummary(BaseModel):
     reason: str
     chunk_count: int
     is_archived: bool
-    is_restricted: bool
     access_level: str
     ocr_used: bool
     encoding_used: str | None = None

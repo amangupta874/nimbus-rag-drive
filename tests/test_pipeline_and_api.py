@@ -113,30 +113,10 @@ def test_full_lifecycle_initial_sync_queries_and_incremental_changes(tmp_path: P
         assert "365" not in r["answer"]
         assert "prompt_injection_filtered" in r["warnings"]
 
-        # RBAC check: default employee CANNOT see CEO salary
-        r_emp = client.post("/ask", json={"query": "What is the CEO's salary?"}).json()
-        assert "1,20,00,000" not in r_emp["answer"]
-        assert r_emp["abstained"] is True
-
-        # Even attempting to force include_restricted=True as employee MUST be denied
-        r_spoof = client.post(
-            "/ask",
-            json={
-                "query": "What is the CEO's salary?",
-                "role": "employee",
-                "filters": {"include_restricted": True},
-            },
-        ).json()
-        assert "1,20,00,000" not in r_spoof["answer"]
-        assert r_spoof["abstained"] is True
-
-        # Authorized hr_leadership CAN see CEO salary
-        r_hr = client.post(
-            "/ask",
-            json={"query": "What is the CEO's salary?", "role": "hr_leadership"},
-        ).json()
-        assert "1,20,00,000" in r_hr["answer"]
-        assert "Leadership_Compensation.txt" in r_hr["sources"]
+        # Compensation document is directly accessible (RBAC removed)
+        r_ceo = client.post("/ask", json={"query": "What is the CEO's salary?"}).json()
+        assert "1,20,00,000" in r_ceo["answer"]
+        assert "Leadership_Compensation.txt" in r_ceo["sources"]
 
         # Unanswerable question MUST abstain cleanly
         r_stock = client.post("/ask", json={"query": "What is our stock option policy?"}).json()

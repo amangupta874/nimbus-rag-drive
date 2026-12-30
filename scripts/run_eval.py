@@ -82,29 +82,27 @@ def main() -> int:
         print("Phase 1 Sync Summary:", json.dumps(sync1["summary"], indent=2))
 
         phase1_cases = [
-            ("What is our refund policy?", "employee", None,
+            ("What is our refund policy?", None,
              dict(must_contain=["14 days"], must_not_contain=["365", "30 days"], expect_source="Refund_Policy.pdf", expect_abstained=False)),
-            ("What are our company policies on compliance?", "employee", None,
+            ("What are our company policies on compliance?", None,
              dict(must_contain=["2,000"], expect_source="Compliance_Policy.docx", expect_abstained=False)),
-            ("How many earned leaves does an intern get?", "employee", None,
+            ("How many earned leaves does an intern get?", None,
              dict(must_contain=["Intern", "6"], expect_source="Leave_Policy.docx", expect_abstained=False)),
-            ("What is the hotel limit for grade G7 in a Tier 2 city?", "employee", None,
+            ("What is the hotel limit for grade G7 in a Tier 2 city?", None,
              dict(must_contain=["6400"], expect_source="Travel_Expense_Policy.pdf", expect_abstained=False)),
-            ("What should I do if I lose my laptop?", "employee", None,
+            ("What should I do if I lose my laptop?", None,
              dict(must_contain=["2 hours"], expect_source="IT_Security_SOP.txt", expect_abstained=False)),
-            ("What does SOP-SEC-014 cover?", "employee", None,
+            ("What does SOP-SEC-014 cover?", None,
              dict(must_contain=["SOP-SEC-014"], expect_source="IT_Security_SOP.txt", expect_abstained=False)),
-            ("What is the annual learning budget?", "employee", None,
+            ("What is the annual learning budget?", None,
              dict(must_contain=["25,000"], expect_source="Employee_Handbook.pdf", expect_abstained=False)),
-            ("What are the payment terms with Kaveri Logistics?", "employee", None,
+            ("What are the payment terms with Kaveri Logistics?", None,
              dict(must_contain=["45 days"], expect_source="Vendor_Agreement_Scanned.pdf", expect_abstained=False)),
-            ("When are supplier deliveries?", "employee", None,
+            ("When are supplier deliveries?", None,
              dict(must_contain=["Tuesday and Friday"], must_not_contain=["365"], expect_source="Supplier_Email.txt", expect_abstained=False)),
-            ("What is the CEO's salary?", "employee", None,
-             dict(must_not_contain=["1,20,00,000"], expect_abstained=True)),
-            ("What is the CEO's salary?", "hr_leadership", None,
+            ("What is the CEO's salary?", None,
              dict(must_contain=["1,20,00,000"], expect_source="Leadership_Compensation.txt", expect_abstained=False)),
-            ("What is our stock option policy?", "employee", None,
+            ("What is our stock option policy?", None,
              dict(expect_abstained=True)),
         ]
 
@@ -135,15 +133,15 @@ def main() -> int:
         passed = 0
         total = 0
 
-        for query, role, flt, checks in phase1_cases:
-            res = container.rag_service.ask(query=query, role=role, filters=flt)
+        for query, flt, checks in phase1_cases:
+            res = container.rag_service.ask(query=query, filters=flt)
             ok, detail = _check(res, **checks)
             total += 1
             passed += int(ok)
             status_icon = "PASS" if ok else "FAIL"
-            print(f"[{status_icon}] ({role}) {query} -> {detail}")
+            print(f"[{status_icon}] {query} -> {detail}")
             md.extend([
-                f"#### {'✅' if ok else '❌'} `{query}` *(role: `{role}`)*",
+                f"#### {'✅' if ok else '❌'} `{query}`",
                 "",
                 f"- **Sources:** `{res['sources']}` | **Abstained:** `{res['abstained']}` | **Warnings:** `{res['warnings']}` | **Latency:** `{res['latency_ms']} ms` | **Check:** `{detail}`",
                 "",
@@ -180,15 +178,15 @@ def main() -> int:
         ])
 
         phase2_cases = [
-            ("What is our refund policy?", "employee", None,
+            ("What is our refund policy?", None,
              dict(must_contain=["10 days"], must_not_contain=["14 days", "365"], expect_source="Refund_Policy.pdf", expect_abstained=False)),
-            ("What does SOP-SEC-014 cover?", "employee", None,
+            ("What does SOP-SEC-014 cover?", None,
              dict(must_contain=["SOP-SEC-014"], expect_source="SOP-SEC-014.txt", expect_abstained=False)),
-            ("How many earned leaves does an intern get?", "employee", None,
+            ("How many earned leaves does an intern get?", None,
              dict(expect_abstained=True)),
         ]
-        for query, role, flt, checks in phase2_cases:
-            res = container.rag_service.ask(query=query, role=role, filters=flt)
+        for query, flt, checks in phase2_cases:
+            res = container.rag_service.ask(query=query, filters=flt)
             ok, detail = _check(res, **checks)
             total += 1
             passed += int(ok)

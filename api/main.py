@@ -218,7 +218,6 @@ def create_app(
                 policy_code=request.filters.policy_code,
                 access_level=request.filters.access_level,
                 include_archived=request.filters.include_archived,
-                include_restricted=request.filters.include_restricted,
             )
 
         loop = asyncio.get_running_loop()
@@ -227,7 +226,6 @@ def create_app(
             lambda: c.rag_service.ask(
                 query=request.query,
                 top_k=request.top_k,
-                role=request.role,
                 filters=flt,
                 use_cache=request.use_cache,
             ),
@@ -254,13 +252,6 @@ def create_app(
                 return resolved
         return None
 
-    def _check_doc_access(c: AppContainer, doc: dict[str, Any], role: str) -> None:
-        if doc.get("is_restricted") and role.strip().lower() not in c.settings.allowed_restricted_roles:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied: restricted document requires an authorized role.",
-            )
-
     @app.get("/documents/{doc_id}", tags=["Documents"], dependencies=[Depends(auth_guard)])
     async def get_document(doc_id: str, c: AppContainer = Depends(get_container)) -> dict[str, Any]:
         doc = c.state_store.get_document(doc_id)
@@ -271,13 +262,11 @@ def create_app(
     @app.get("/documents/{doc_id}/file", tags=["Documents"], dependencies=[Depends(auth_guard)])
     async def get_document_file(
         doc_id: str,
-        role: str = Query(default="employee"),
         c: AppContainer = Depends(get_container),
     ):
         doc = c.state_store.get_document(doc_id)
         if not doc:
             raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
-        _check_doc_access(c, doc, role)
         raw_path = _resolve_raw_file(c, doc_id, doc["file_name"])
         if not raw_path:
             raise HTTPException(status_code=404, detail="Cached source file not available locally.")
@@ -296,13 +285,11 @@ def create_app(
     @app.get("/documents/{doc_id}/preview", tags=["Documents"], dependencies=[Depends(auth_guard)])
     async def preview_document(
         doc_id: str,
-        role: str = Query(default="employee"),
         c: AppContainer = Depends(get_container),
     ) -> dict[str, Any]:
         doc = c.state_store.get_document(doc_id)
         if not doc:
             raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
-        _check_doc_access(c, doc, role)
         mime = str(doc.get("mime_type", ""))
         raw_path = _resolve_raw_file(c, doc_id, doc["file_name"])
         is_pdf = mime == "application/pdf" or doc["file_name"].lower().endswith(".pdf")
@@ -331,10 +318,9 @@ def create_app(
             "ocr_used": bool(doc.get("ocr_used", False)),
             "encoding_used": doc.get("encoding_used"),
             "is_archived": bool(doc.get("is_archived", False)),
-            "is_restricted": bool(doc.get("is_restricted", False)),
             "policy_metadata": doc.get("policy_metadata", {}),
             "web_view_link": doc.get("web_view_link"),
-            "file_url": f"/documents/{doc_id}/file?role={role}" if raw_path is not None else None,
+            "file_url": f"/documents/{doc_id}/file" if raw_path is not None else None,
             "text_preview": text_preview,
         }
 

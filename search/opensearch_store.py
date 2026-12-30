@@ -145,8 +145,6 @@ class OpenSearchStore:
 
     def _build_filter_clauses(self, flt: SearchFilter) -> list[dict[str, Any]]:
         clauses: list[dict[str, Any]] = []
-        if not flt.include_restricted:
-            clauses.append({"term": {"is_restricted": False}})
         if not flt.include_archived:
             clauses.append({"term": {"is_archived": False}})
         if flt.folder:

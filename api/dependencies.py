@@ -68,7 +68,6 @@ def build_container(
         chunk_overlap=cfg.chunk_overlap,
         table_rows_per_chunk=cfg.table_rows_per_chunk,
         archived_folders=cfg.archived_folder_set,
-        restricted_folders=cfg.restricted_folder_set,
     )
 
     raw_embedder = build_embedder(cfg)

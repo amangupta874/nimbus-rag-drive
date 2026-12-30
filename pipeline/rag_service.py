@@ -1,4 +1,4 @@
-"""End-to-end RAG query service with caching, RBAC filtering, abstention, and prompt-injection safety."""
+"""End-to-end RAG query service with caching, metadata filtering, abstention, and prompt-injection safety."""
 
 from __future__ import annotations
 
@@ -19,13 +19,11 @@ from search.bm25 import content_terms
 def _build_cache_key(
     query: str,
     top_k: int,
-    role: str,
     filters: SearchFilter,
 ) -> str:
     payload = {
         "q": " ".join(query.lower().strip().split()),
         "top_k": top_k,
-        "role": role.lower().strip(),
         "folder": filters.folder,
         "allowed_folders": sorted(filters.allowed_folders) if filters.allowed_folders else None,
         "file_name": filters.file_name,
@@ -34,7 +32,6 @@ def _build_cache_key(
         "policy_code": filters.policy_code,
         "access_level": filters.access_level,
         "include_archived": filters.include_archived,
-        "include_restricted": filters.include_restricted,
     }
     raw = json.dumps(payload, sort_keys=True)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
@@ -109,32 +106,15 @@ class RAGService:
         self,
         query: str,
         top_k: int | None = None,
-        role: str = "employee",
         filters: SearchFilter | None = None,
         use_cache: bool = True,
     ) -> dict[str, Any]:
         started = time.perf_counter()
         k = top_k or self.settings.default_top_k
-        flt = filters or SearchFilter()
-
-        # Enforce RBAC: unauthorized roles can NEVER read Restricted/ content.
-        # Authorized roles can access Restricted/ unless they explicitly opt out.
-        role_authorized = role.strip().lower() in self.settings.allowed_restricted_roles
-        allow_restricted = role_authorized if flt.include_restricted is None else (flt.include_restricted and role_authorized)
-        effective_filter = SearchFilter(
-            folder=flt.folder,
-            allowed_folders=flt.allowed_folders,
-            file_name=flt.file_name,
-            doc_id=flt.doc_id,
-            source=flt.source,
-            policy_code=flt.policy_code,
-            access_level=flt.access_level,
-            include_archived=flt.include_archived,
-            include_restricted=allow_restricted,
-        )
+        effective_filter = filters or SearchFilter()
 
         index_version = self.state_store.get_index_version()
-        cache_key = _build_cache_key(query, k, role, effective_filter)
+        cache_key = _build_cache_key(query, k, effective_filter)
         if use_cache and self.settings.query_cache_enabled:
             cached = self.state_store.get_cached_query(
                 cache_key, index_version, self.settings.query_cache_ttl_seconds
