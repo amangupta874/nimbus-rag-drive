@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     gdrive_oauth_client_secrets: str = "./credentials/client_secret.json"
     gdrive_oauth_token_path: str = "./credentials/token.json"
     archived_folders: str = "Archive"
+    excluded_folders: str = "Restricted"
 
     # Processing
     chunk_size: int = Field(default=900, ge=150, le=8000)
@@ -84,6 +85,12 @@ class Settings(BaseSettings):
     def archived_folder_set(self) -> set[str]:
         return {
             p.strip().lower() for p in self.archived_folders.split(",") if p.strip()
+        }
+
+    @property
+    def excluded_folder_set(self) -> set[str]:
+        return {
+            p.strip().lower() for p in self.excluded_folders.split(",") if p.strip()
         }
 
     @property

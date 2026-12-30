@@ -13,6 +13,7 @@ class ProcessingStatus(str, Enum):
     SKIPPED_ENCRYPTED = "skipped_encrypted"
     SKIPPED_UNSUPPORTED = "skipped_unsupported"
     SKIPPED_DUPLICATE = "skipped_duplicate"
+    SKIPPED_EXCLUDED = "skipped_excluded"
     FAILED = "failed"
 
 

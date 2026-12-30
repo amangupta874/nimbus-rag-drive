@@ -60,7 +60,8 @@ def test_full_lifecycle_initial_sync_queries_and_incremental_changes(tmp_path: P
         assert summary["skipped_unsupported"] == 1
         assert summary["failed"] == 1
         assert summary["skipped_duplicate"] == 1
-        assert summary["added"] == 11
+        assert summary["skipped_excluded"] == 1
+        assert summary["added"] == 10
 
         # Verify canonical dedup kept SOPs/IT_Security_SOP.txt over Archive copy.
         docs = {d["file_name"]: d for d in client.get("/documents").json()["documents"]}
@@ -113,10 +114,11 @@ def test_full_lifecycle_initial_sync_queries_and_incremental_changes(tmp_path: P
         assert "365" not in r["answer"]
         assert "prompt_injection_filtered" in r["warnings"]
 
-        # Compensation document is directly accessible (RBAC removed)
+        # Excluded folder (Restricted/) is never indexed, so CEO salary abstains cleanly
         r_ceo = client.post("/ask", json={"query": "What is the CEO's salary?"}).json()
-        assert "1,20,00,000" in r_ceo["answer"]
-        assert "Leadership_Compensation.txt" in r_ceo["sources"]
+        assert "1,20,00,000" not in r_ceo["answer"]
+        assert r_ceo["abstained"] is True
+        assert r_ceo["sources"] == []
 
         # Unanswerable question MUST abstain cleanly
         r_stock = client.post("/ask", json={"query": "What is our stock option policy?"}).json()

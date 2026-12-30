@@ -212,6 +212,7 @@ class SyncService:
             "deleted": 0,
             "unchanged": 0,
             "skipped_duplicate": 0,
+            "skipped_excluded": 0,
             "skipped_empty": 0,
             "skipped_encrypted": 0,
             "skipped_unsupported": 0,
@@ -275,6 +276,54 @@ class SyncService:
             # 2) Process adds, updates, renames, and unchanged docs.
             for remote in remote_docs:
                 existing = stored_by_id.get(remote.doc_id)
+
+                # Always exclude configured confidential folders (e.g. Restricted/) — no download, no indexing.
+                if _is_in_folder(remote.folder_path, self.settings.excluded_folder_set):
+                    was_indexed = existing and existing.get("status") == ProcessingStatus.INDEXED.value
+                    if existing and mode == "incremental" and existing.get("status") == ProcessingStatus.SKIPPED_EXCLUDED.value and not _has_location_changed(remote, existing):
+                        counts["unchanged"] += 1
+                        continue
+                    self.search_backend.delete_document(remote.doc_id)
+                    self._remove_raw_copy(remote.doc_id)
+                    self.state_store.upsert_document(
+                        {
+                            "doc_id": remote.doc_id,
+                            "file_name": remote.file_name,
+                            "folder_path": remote.folder_path,
+                            "mime_type": remote.mime_type,
+                            "source": remote.source or "gdrive",
+                            "modified_time": remote.modified_time,
+                            "md5_checksum": remote.md5_checksum,
+                            "size_bytes": remote.size_bytes,
+                            "file_version": remote.version,
+                            "content_hash": None,
+                            "status": ProcessingStatus.SKIPPED_EXCLUDED.value,
+                            "reason": "Excluded folder (confidential content is not indexed).",
+                            "chunk_count": 0,
+                            "is_archived": False,
+                            "is_restricted": False,
+                            "access_level": "excluded",
+                            "ocr_used": False,
+                            "encoding_used": None,
+                            "duplicate_of": None,
+                            "policy_metadata": {},
+                            "web_view_link": remote.web_view_link,
+                        }
+                    )
+                    counts["skipped_excluded"] += 1
+                    if was_indexed:
+                        mutated = True
+                    events.append(
+                        {
+                            "doc_id": remote.doc_id,
+                            "file_name": remote.file_name,
+                            "folder_path": remote.folder_path,
+                            "action": ProcessingStatus.SKIPPED_EXCLUDED.value,
+                            "reason": "Excluded folder (confidential content is not indexed).",
+                            "chunks": 0,
+                        }
+                    )
+                    continue
 
                 if existing and mode == "incremental":
                     content_changed = _has_content_changed(remote, existing)

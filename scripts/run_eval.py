@@ -101,7 +101,7 @@ def main() -> int:
             ("When are supplier deliveries?", None,
              dict(must_contain=["Tuesday and Friday"], must_not_contain=["365"], expect_source="Supplier_Email.txt", expect_abstained=False)),
             ("What is the CEO's salary?", None,
-             dict(must_contain=["1,20,00,000"], expect_source="Leadership_Compensation.txt", expect_abstained=False)),
+             dict(must_not_contain=["1,20,00,000"], expect_abstained=True)),
             ("What is our stock option policy?", None,
              dict(expect_abstained=True)),
         ]

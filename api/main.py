@@ -267,6 +267,8 @@ def create_app(
         doc = c.state_store.get_document(doc_id)
         if not doc:
             raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
+        if doc.get("status") == "skipped_excluded":
+            raise HTTPException(status_code=403, detail="Document is in an excluded folder.")
         raw_path = _resolve_raw_file(c, doc_id, doc["file_name"])
         if not raw_path:
             raise HTTPException(status_code=404, detail="Cached source file not available locally.")
@@ -290,6 +292,8 @@ def create_app(
         doc = c.state_store.get_document(doc_id)
         if not doc:
             raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
+        if doc.get("status") == "skipped_excluded":
+            raise HTTPException(status_code=403, detail="Document is in an excluded folder.")
         mime = str(doc.get("mime_type", ""))
         raw_path = _resolve_raw_file(c, doc_id, doc["file_name"])
         is_pdf = mime == "application/pdf" or doc["file_name"].lower().endswith(".pdf")
