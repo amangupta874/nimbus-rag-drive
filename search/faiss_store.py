@@ -14,7 +14,7 @@ from rank_bm25 import BM25Okapi
 
 from processing.models import DocumentChunk
 from search.base import SearchFilter, SearchResult, matches_filter
-from search.bm25 import content_terms, tokenize
+from search.bm25 import content_terms, is_structured_code, tokenize
 
 logger = logging.getLogger(__name__)
 
@@ -238,8 +238,14 @@ class FAISSStore:
                 dense_scores[int(idx)] = float(score)
                 dense_ranked.append(int(idx))
 
-            # 2) Sparse BM25 lexical scores.
-            q_tokens = tokenize(query, expand_synonyms=True)
+            # 2) Sparse BM25 lexical scores (suppress bare numeric query values like 12/2000/5000 unless part of tier/code).
+            raw_q_tokens = tokenize(query, expand_synonyms=True)
+            q_tokens = [
+                t for i, t in enumerate(raw_q_tokens)
+                if not (t.isdigit() and (i == 0 or raw_q_tokens[i - 1] not in {"tier", "section", "sop", "pol", "sec", "ref"}))
+            ]
+            if not q_tokens:
+                q_tokens = raw_q_tokens
             q_terms = content_terms(query, expand_synonyms=True)
             bm25_scores: dict[int, float] = {}
             bm25_ranked: list[int] = []
@@ -282,8 +288,8 @@ class FAISSStore:
                     + 0.35 * b_norm
                     + 0.20 * term_overlap
                 )
-                # Strong boost when exact document/policy code appears verbatim in chunk.
-                q_codes = {t for t in q_terms if "-" in t and any(c.isdigit() for c in t)}
+                # Strong boost ONLY when exact structured policy/grade code appears (NOT bare numbers like 12/2000/5000).
+                q_codes = {t for t in q_terms if is_structured_code(t)}
                 if q_codes and (q_codes & corpus_terms):
                     combined_relevance += 0.25
                     rrf += 0.02

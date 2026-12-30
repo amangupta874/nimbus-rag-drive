@@ -1596,8 +1596,17 @@
         autoSize();
         renderMessages();
 
+        const history = messages
+          .filter((m) => !m.pending && !m.error && (m.text || m.answer))
+          .slice(-6)
+          .map((m) => ({
+            role: m.sender === 'user' ? 'user' : 'assistant',
+            content: String(m.sender === 'user' ? m.text : m.answer).slice(0, 1200),
+          }));
+
         const payload = {
           query: q,
+          history,
           use_cache: cacheToggle.checked,
           filters: { include_archived: archivedToggle.checked },
         };

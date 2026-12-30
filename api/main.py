@@ -220,6 +220,7 @@ def create_app(
                 include_archived=request.filters.include_archived,
             )
 
+        history_payload = [m.model_dump() for m in request.history] if request.history else None
         loop = asyncio.get_running_loop()
         result = await loop.run_in_executor(
             app.state.executor,
@@ -228,6 +229,7 @@ def create_app(
                 top_k=request.top_k,
                 filters=flt,
                 use_cache=request.use_cache,
+                history=history_payload,
             ),
         )
         return AskResponse(**result)

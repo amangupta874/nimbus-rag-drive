@@ -18,10 +18,16 @@ class SearchFilterRequest(BaseModel):
     include_archived: bool = True
 
 
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., max_length=4000)
+
+
 class AskRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=2000, examples=["What are our company policies on compliance?"])
     top_k: int | None = Field(default=None, ge=1, le=20)
     filters: SearchFilterRequest | None = None
+    history: list[ChatMessage] = Field(default_factory=list, description="Optional recent conversation turns for follow-up resolution.")
     use_cache: bool = True
 
 
