@@ -56,8 +56,11 @@ SYNONYM_MAP: dict[str, tuple[str, ...]] = {
     "compared": ("compare",),
     "submit": ("submitted", "claim"),
     "expense": ("claim", "travel"),
+    "contract": ("contractor",),
+    "contractor": ("contract",),
     "security": ("cctv", "incident"),
     "back": ("refund", "paid"),
+    "money": ("refund", "paid", "payment"),
 }
 
 

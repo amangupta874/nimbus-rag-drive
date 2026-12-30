@@ -311,8 +311,8 @@ class ExtractiveGroundedGenerator:
         emp_types: list[str] = []
         if re.search(r"\binterns?\b", ql):
             emp_types.append("intern")
-        if re.search(r"\bcontractors?\b", ql):
-            emp_types.append("contractor")
+        if re.search(r"\bcontractors?\b|\bcontract\b", ql):
+            emp_types.append("contract")
         if re.search(r"\bfull[\s-]?time\b", ql):
             emp_types.append("full time")
 
@@ -321,7 +321,10 @@ class ExtractiveGroundedGenerator:
             if leave_rows:
                 matched_leave = [
                     (r, f) for r, f in leave_rows
-                    if any(f"employment type: {et}" in r.lower() for et in emp_types)
+                    if any(
+                        re.search(rf"employment type:\s*{re.escape(et)}\b", r.lower())
+                        for et in emp_types
+                    )
                 ]
                 if matched_leave:
                     src = matched_leave[0][1]
