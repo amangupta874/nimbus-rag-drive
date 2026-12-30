@@ -469,7 +469,8 @@
       margin: 0;
       color: var(--muted);
       font-size: 14px;
-      max-width: 520px;
+      max-width: 620px;
+      text-wrap: balance;
     }
 
     .prompt-grid {
@@ -983,8 +984,7 @@
               <div class="orb-core"></div>
             </div>
             <h1>Ask your Google Drive anything.</h1>
-            <p id="heroSub">Hybrid dense + BM25 retrieval over synced PDFs, Google Docs, tables, and OCR scans — with RBAC, cache invalidation, and prompt-injection defense.</p>
-            <div class="prompt-grid" id="starterGrid"></div>
+            <p id="heroSub">Hybrid dense + BM25 retrieval over synced PDFs, Google Docs, tables, and OCR scans.</p>
           </section>
           <!-- Messages injected here -->
           <div id="messagesList" style="display:flex;flex-direction:column;gap:18px;"></div>
@@ -1076,18 +1076,6 @@
     (() => {
       'use strict';
 
-      // --- Starter Prompt Cards (showcase every Nimbus capability) ---
-      const STARTERS = [
-        { tag: 'Active Policy', q: 'What is our refund policy?' },
-        { tag: 'Google Doc', q: 'What are our company policies on compliance?' },
-        { tag: 'PDF Table', q: 'What is the hotel limit for grade G7 in a Tier 2 city?' },
-        { tag: 'OCR Scan', q: 'What are the payment terms with Kaveri Logistics?' },
-        { tag: 'Code Lookup', q: 'What does SOP-SEC-014 cover?' },
-        { tag: 'Needle Search', q: 'What is the annual learning budget?' },
-        { tag: 'Injection Safe', q: 'When are supplier deliveries?' },
-        { tag: 'RBAC Gate', q: "What is the CEO's salary?" },
-      ];
-
       // --- State ---
       const STORAGE_KEY = 'nimbus_rag_threads_v1';
       let threads = [];
@@ -1104,7 +1092,6 @@
       const messagesList = document.getElementById('messagesList');
       const heroState = document.getElementById('heroState');
       const heroSub = document.getElementById('heroSub');
-      const starterGrid = document.getElementById('starterGrid');
       const viewport = document.getElementById('viewport');
       const promptInput = document.getElementById('promptInput');
       const composerForm = document.getElementById('composerForm');
@@ -1410,20 +1397,6 @@
         }
       }
 
-      // --- Render Starter Prompt Grid ---
-      for (const s of STARTERS) {
-        const card = el('button', {
-          type: 'button',
-          class: 'tilt-card',
-          onclick: () => sendQuery(s.q),
-        },
-          el('span', { class: 'card-tag', text: s.tag }),
-          el('div', { class: 'card-q', text: s.q }),
-        );
-        attachTilt(card);
-        starterGrid.appendChild(card);
-      }
-
       // --- Render Active Context Chips inside Composer ---
       function renderComposerMeta() {
         composerMeta.replaceChildren();
@@ -1668,7 +1641,7 @@
           statusDot.className = 'status-dot';
           const connLabel = d.connector_type === 'gdrive' ? 'Google Drive' : 'Local Drive';
           statusText.textContent = `${connLabel} · ${d.documents_indexed}/${d.documents_total} docs · ${d.chunks_indexed} chunks · ${d.search_backend.toUpperCase()} v${d.index_version}`;
-          heroSub.textContent = `${d.documents_indexed} active documents (${d.chunks_indexed} chunks) synced from ${connLabel} · ${d.embedding_model} · ${d.llm_provider}`;
+          heroSub.textContent = `${d.documents_indexed} active documents (${d.chunks_indexed} chunks) synced from ${connLabel}`;
         } catch {
           statusDot.className = 'status-dot err';
           statusText.textContent = 'API unreachable';
