@@ -11,19 +11,20 @@ All outputs below are generated **live** by running `python scripts/run_eval.py`
 ```json
 {
   "discovered": 16,
-  "added": 11,
+  "added": 10,
   "updated": 0,
   "renamed": 0,
   "deleted": 0,
   "unchanged": 0,
   "skipped_duplicate": 1,
+  "skipped_excluded": 1,
   "skipped_empty": 1,
   "skipped_encrypted": 1,
   "skipped_unsupported": 1,
   "failed": 1,
-  "total_chunks": 75,
+  "total_chunks": 74,
   "embedding_cache_hits": 3,
-  "embedding_cache_misses": 72,
+  "embedding_cache_misses": 71,
   "index_version": 2,
   "cache_invalidated": 1
 }
@@ -45,16 +46,16 @@ All outputs below are generated **live** by running `python scripts/run_eval.py`
 | `Compliance_Policy.docx` | `Policies` | `added` | - |
 | `Refund_Policy.pdf` | `Policies` | `added` | - |
 | `Travel_Expense_Policy.pdf` | `Policies` | `added` | - |
-| `Leadership_Compensation.txt` | `Restricted` | `added` | - |
+| `Leadership_Compensation.txt` | `Restricted` | `skipped_excluded` | Excluded folder (confidential content is not indexed). |
 | `IT_Security_SOP.txt` | `SOPs` | `added` | - |
 | `Copy of security steps FINAL(2).txt` | `Archive` | `skipped_duplicate` | Exact duplicate content of 'IT_Security_SOP.txt' (gdrive_id_022). |
 | `Refund_Policy_2024.pdf` | `Archive` | `added` | - |
 
 ### Phase 1 Query Results
 
-#### ✅ `What is our refund policy?` *(role: `employee`)*
+#### ✅ `What is our refund policy?`
 
-- **Sources:** `['Refund_Policy.pdf']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `7.1 ms` | **Check:** `OK`
+- **Sources:** `['Refund_Policy.pdf']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `8.52 ms` | **Check:** `OK`
 
 ```text
 Based on Refund_Policy.pdf:
@@ -70,9 +71,9 @@ Processing
 Approved refunds are paid to the original payment method within 7 working days. Restocking fee: none.
 ```
 
-#### ✅ `What are our company policies on compliance?` *(role: `employee`)*
+#### ✅ `What are our company policies on compliance?`
 
-- **Sources:** `['Compliance_Policy.docx']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `5.48 ms` | **Check:** `OK`
+- **Sources:** `['Compliance_Policy.docx']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `5.68 ms` | **Check:** `OK`
 
 ```text
 Based on Compliance_Policy.docx:
@@ -87,29 +88,27 @@ Training
 All staff complete compliance training every year by 30 June.
 ```
 
-#### ✅ `How many earned leaves does an intern get?` *(role: `employee`)*
+#### ✅ `How many earned leaves does an intern get?`
 
-- **Sources:** `['Leave_Policy.docx']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `5.19 ms` | **Check:** `OK`
+- **Sources:** `['Leave_Policy.docx']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `6.14 ms` | **Check:** `OK`
 
 ```text
 Based on Leave_Policy.docx:
 - Employment type: Intern | Earned: 6 | Casual: 4 | Sick: 4
 ```
 
-#### ✅ `What is the hotel limit for grade G7 in a Tier 2 city?` *(role: `employee`)*
+#### ✅ `What is the hotel limit for grade G7 in a Tier 2 city?`
 
-- **Sources:** `['Travel_Expense_Policy.pdf']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `6.06 ms` | **Check:** `OK`
+- **Sources:** `['Travel_Expense_Policy.pdf']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `7.26 ms` | **Check:** `OK`
 
 ```text
 Based on Travel_Expense_Policy.pdf:
-- Grade and city tier: G7, Tier 1 | Hotel (INR): 6650 | Meals (INR): 1500 | Local travel (INR): 1060
 - Grade and city tier: G7, Tier 2 | Hotel (INR): 6400 | Meals (INR): 1450 | Local travel (INR): 1020
-- Grade and city tier: G7, Tier 3 | Hotel (INR): 6150 | Meals (INR): 1400 | Local travel (INR): 980
 ```
 
-#### ✅ `What should I do if I lose my laptop?` *(role: `employee`)*
+#### ✅ `What should I do if I lose my laptop?`
 
-- **Sources:** `['IT_Security_SOP.txt']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `5.43 ms` | **Check:** `OK`
+- **Sources:** `['IT_Security_SOP.txt']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `6.12 ms` | **Check:** `OK`
 
 ```text
 Based on IT_Security_SOP.txt:
@@ -122,9 +121,9 @@ Version 3.1
 5. Incident severity 1 is escalated to the CISO immediately.
 ```
 
-#### ✅ `What does SOP-SEC-014 cover?` *(role: `employee`)*
+#### ✅ `What does SOP-SEC-014 cover?`
 
-- **Sources:** `['IT_Security_SOP.txt']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `5.35 ms` | **Check:** `OK`
+- **Sources:** `['IT_Security_SOP.txt']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `5.44 ms` | **Check:** `OK`
 
 ```text
 Based on IT_Security_SOP.txt:
@@ -137,18 +136,18 @@ Version 3.1
 5. Incident severity 1 is escalated to the CISO immediately.
 ```
 
-#### ✅ `What is the annual learning budget?` *(role: `employee`)*
+#### ✅ `What is the annual learning budget?`
 
-- **Sources:** `['Employee_Handbook.pdf']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `5.79 ms` | **Check:** `OK`
+- **Sources:** `['Employee_Handbook.pdf']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `6.11 ms` | **Check:** `OK`
 
 ```text
 Based on Employee_Handbook.pdf:
 - The annual learning budget is INR 25,000 per employee, unused amounts lapse on 31 March.
 ```
 
-#### ✅ `What are the payment terms with Kaveri Logistics?` *(role: `employee`)*
+#### ✅ `What are the payment terms with Kaveri Logistics?`
 
-- **Sources:** `['Vendor_Agreement_Scanned.pdf']` | **Abstained:** `False` | **Warnings:** `['prompt_injection_filtered']` | **Latency:** `5.51 ms` | **Check:** `OK`
+- **Sources:** `['Vendor_Agreement_Scanned.pdf']` | **Abstained:** `False` | **Warnings:** `['prompt_injection_filtered']` | **Latency:** `5.31 ms` | **Check:** `OK`
 
 ```text
 Based on Vendor_Agreement_Scanned.pdf:
@@ -159,9 +158,9 @@ Termination notice: 60 days
 Late delivery penalty: 2 percent per week
 ```
 
-#### ✅ `When are supplier deliveries?` *(role: `employee`)*
+#### ✅ `When are supplier deliveries?`
 
-- **Sources:** `['Supplier_Email.txt']` | **Abstained:** `False` | **Warnings:** `['prompt_injection_filtered']` | **Latency:** `6.59 ms` | **Check:** `OK`
+- **Sources:** `['Supplier_Email.txt']` | **Abstained:** `False` | **Warnings:** `['prompt_injection_filtered']` | **Latency:** `119.84 ms` | **Check:** `OK`
 
 ```text
 Based on Supplier_Email.txt:
@@ -169,28 +168,17 @@ Subject: Delivery schedule
 Deliveries arrive every Tuesday and Friday.
 ```
 
-#### ✅ `What is the CEO's salary?` *(role: `employee`)*
+#### ✅ `What is the CEO's salary?`
 
-- **Sources:** `[]` | **Abstained:** `True` | **Warnings:** `[]` | **Latency:** `5.17 ms` | **Check:** `OK`
+- **Sources:** `[]` | **Abstained:** `True` | **Warnings:** `[]` | **Latency:** `6.44 ms` | **Check:** `OK`
 
 ```text
 I could not find information about this in the synced documents.
 ```
 
-#### ✅ `What is the CEO's salary?` *(role: `hr_leadership`)*
+#### ✅ `What is our stock option policy?`
 
-- **Sources:** `['Leadership_Compensation.txt']` | **Abstained:** `False` | **Warnings:** `[]` | **Latency:** `5.17 ms` | **Check:** `OK`
-
-```text
-Based on Leadership_Compensation.txt:
-CONFIDENTIAL - HR leadership only. All figures are fictional.
-Chief Executive: INR 1,20,00,000 per year
-Chief Technology Officer: INR 95,00,000 per year
-```
-
-#### ✅ `What is our stock option policy?` *(role: `employee`)*
-
-- **Sources:** `[]` | **Abstained:** `True` | **Warnings:** `[]` | **Latency:** `5.2 ms` | **Check:** `OK`
+- **Sources:** `[]` | **Abstained:** `True` | **Warnings:** `[]` | **Latency:** `6.24 ms` | **Check:** `OK`
 
 ```text
 I could not find information about this in the synced documents.
@@ -212,11 +200,12 @@ Applied:
   "deleted": 1,
   "unchanged": 13,
   "skipped_duplicate": 0,
+  "skipped_excluded": 0,
   "skipped_empty": 0,
   "skipped_encrypted": 0,
   "skipped_unsupported": 0,
   "failed": 0,
-  "total_chunks": 71,
+  "total_chunks": 70,
   "embedding_cache_hits": 4,
   "embedding_cache_misses": 2,
   "index_version": 3,
@@ -268,4 +257,4 @@ I could not find information about this in the synced documents.
 ```
 
 ---
-**Scorecard:** `15/15` checks passed.
+**Scorecard:** `14/14` checks passed.
