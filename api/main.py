@@ -242,12 +242,101 @@ def create_app(
         docs = c.state_store.list_documents(status=status_filter)
         return {"count": len(docs), "documents": docs}
 
+    def _resolve_raw_file(c: AppContainer, doc_id: str, file_name: str) -> Path | None:
+        raw_dir = c.settings.raw_files_dir.resolve()
+        # Prefer exact match for current file_name; fallback to any cached copy for doc_id.
+        exact = (raw_dir / f"{doc_id}_{Path(file_name).name}").resolve()
+        if exact.exists() and raw_dir in exact.parents:
+            return exact
+        for candidate in sorted(raw_dir.glob(f"{doc_id}_*"), key=lambda p: p.stat().st_mtime, reverse=True):
+            resolved = candidate.resolve()
+            if resolved.is_file() and raw_dir in resolved.parents:
+                return resolved
+        return None
+
+    def _check_doc_access(c: AppContainer, doc: dict[str, Any], role: str) -> None:
+        if doc.get("is_restricted") and role.strip().lower() not in c.settings.allowed_restricted_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: restricted document requires an authorized role.",
+            )
+
     @app.get("/documents/{doc_id}", tags=["Documents"], dependencies=[Depends(auth_guard)])
     async def get_document(doc_id: str, c: AppContainer = Depends(get_container)) -> dict[str, Any]:
         doc = c.state_store.get_document(doc_id)
         if not doc:
             raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
         return doc
+
+    @app.get("/documents/{doc_id}/file", tags=["Documents"], dependencies=[Depends(auth_guard)])
+    async def get_document_file(
+        doc_id: str,
+        role: str = Query(default="employee"),
+        c: AppContainer = Depends(get_container),
+    ):
+        doc = c.state_store.get_document(doc_id)
+        if not doc:
+            raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
+        _check_doc_access(c, doc, role)
+        raw_path = _resolve_raw_file(c, doc_id, doc["file_name"])
+        if not raw_path:
+            raise HTTPException(status_code=404, detail="Cached source file not available locally.")
+        mime = str(doc.get("mime_type", "application/octet-stream"))
+        if mime.startswith("text/"):
+            media_type = "text/plain; charset=utf-8"
+        elif mime == "application/pdf":
+            media_type = "application/pdf"
+        elif mime.startswith("image/"):
+            media_type = mime
+        else:
+            media_type = "application/octet-stream"
+        headers = {"Content-Disposition": f'inline; filename="{Path(doc["file_name"]).name}"'}
+        return FileResponse(raw_path, media_type=media_type, headers=headers)
+
+    @app.get("/documents/{doc_id}/preview", tags=["Documents"], dependencies=[Depends(auth_guard)])
+    async def preview_document(
+        doc_id: str,
+        role: str = Query(default="employee"),
+        c: AppContainer = Depends(get_container),
+    ) -> dict[str, Any]:
+        doc = c.state_store.get_document(doc_id)
+        if not doc:
+            raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
+        _check_doc_access(c, doc, role)
+        mime = str(doc.get("mime_type", ""))
+        raw_path = _resolve_raw_file(c, doc_id, doc["file_name"])
+        is_pdf = mime == "application/pdf" or doc["file_name"].lower().endswith(".pdf")
+        is_image = mime.startswith("image/")
+        is_google_doc = mime == "application/vnd.google-apps.document"
+        text_preview = ""
+        if raw_path is not None and not is_image:
+            raw_bytes = raw_path.read_bytes()
+            effective_mime = (
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                if is_google_doc
+                else mime
+            )
+            parsed = c.parser.parse(raw_bytes, effective_mime, file_name=doc["file_name"])
+            text_preview = parsed.full_text[:20000] if parsed.full_text else (parsed.reason or "")
+        return {
+            "doc_id": doc_id,
+            "file_name": doc["file_name"],
+            "folder_path": doc.get("folder_path", ""),
+            "mime_type": mime,
+            "status": doc["status"],
+            "reason": doc.get("reason", ""),
+            "is_pdf": is_pdf and doc["status"] == "indexed" and raw_path is not None,
+            "is_image": is_image and raw_path is not None,
+            "is_google_doc": is_google_doc,
+            "ocr_used": bool(doc.get("ocr_used", False)),
+            "encoding_used": doc.get("encoding_used"),
+            "is_archived": bool(doc.get("is_archived", False)),
+            "is_restricted": bool(doc.get("is_restricted", False)),
+            "policy_metadata": doc.get("policy_metadata", {}),
+            "web_view_link": doc.get("web_view_link"),
+            "file_url": f"/documents/{doc_id}/file?role={role}" if raw_path is not None else None,
+            "text_preview": text_preview,
+        }
 
     @app.delete("/documents/{doc_id}", tags=["Documents"], dependencies=[Depends(auth_guard)])
     async def delete_document(doc_id: str, c: AppContainer = Depends(get_container)) -> dict[str, Any]:
